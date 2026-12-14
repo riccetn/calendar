@@ -6,6 +6,10 @@
 
 ## Connect an account
 
+Only authentication uses external code. Load Google Identity Services on demand from Google's official script origin. Load a pinned browser distribution of MSAL from a same-origin static asset only for Outlook. Prepare the library when the user chooses the provider, then enable a Connect button whose click opens the popup directly. Keep each library out of the application's startup imports. A blocked or failed script leaves the local calendar and other provider available.
+
+Implement both calendar readers with the browser's `fetch` API. Construct URLs with `URL` and `URLSearchParams`, check `response.ok` before parsing and pass the run's `AbortSignal` to each request. Use the provider's JSON endpoints directly. Calendar access requires no client packages.
+
 Register separate public browser clients for development and production. Enable Google Calendar API and configure authorized JavaScript origins. Register a Microsoft SPA with exact redirect URIs, supporting personal Microsoft accounts and work or school accounts with an Outlook mailbox. Use HTTPS in production. Ship only public client IDs and configuration. Do not embed client secrets.
 
 | | Google Calendar | Outlook via Microsoft Graph |
@@ -49,7 +53,7 @@ Prefer: outlook.timezone="UTC", IdType="ImmutableId"
 
 - Use ISO 8601 instants with explicit offsets. Request UTC for returned times. Repeat the preference header on each event page. Use the complete `@odata.nextLink` unchanged after checking the exact HTTPS Graph origin and expected collection path. Stop when absent.
 - `calendarView` expands occurrences and exceptions in the requested interval. Use event `id` as occurrence identity, skip `isCancelled`, map `subject` and `location.displayName`. Do not request bodies, attachments or attendees.
-- Parse each `dateTime` with its paired `timeZone`. For timed events retain the original zone when supported. Map Windows names to IANA through a maintained CLDR mapping. For `isAllDay`, recover midnight boundaries in the originating zone before extracting the first and exclusive end dates. If the zone is custom or ambiguous and the dates cannot be established, flag the refresh as incomplete. Verify this path with real cross-zone and daylight saving fixtures before release.
+- Parse each `dateTime` with its paired `timeZone`. For timed events retain the original zone when supported. Translate Windows zone names with a versioned static lookup derived from Unicode CLDR's Windows zone data, including its attribution. Load the table only for Outlook. For `isAllDay`, recover midnight boundaries in the originating zone before extracting the first and exclusive end dates. If the zone is custom or ambiguous and the dates cannot be established, flag the refresh as incomplete. Verify this path with real cross-zone and daylight saving fixtures before release.
 
 For either provider, substitute “Busy” for a missing title, render fields as plain text and keep only the normalized fields in the [event model](architecture.md). A malformed interval or missing ID fails that calendar's refresh. Keep matching appointments from different calendars distinct.
 

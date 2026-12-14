@@ -2,6 +2,8 @@
 
 A design for a TypeScript calendar that lets you plan around work and personal commitments in one browser. Create events on this device and see them alongside read-only events from Google Calendar and Outlook.
 
+The core calendar has **zero runtime dependencies**. TypeScript compiles to browser ES modules. The app renders directly into the DOM, uses CSS Grid for layout and accesses IndexedDB through the browser API. Only sign-in uses optional third-party code, loaded separately for each provider.
+
 ![Week view with local appointments, locked meetings from two providers, and a multi-day trip](docs/week.svg)
 
 ## Design guide
@@ -9,7 +11,8 @@ A design for a TypeScript calendar that lets you plan around work and personal c
 | Document | What it covers |
 | --- | --- |
 | [Using the calendar](docs/experience.md) | Desktop and mobile layouts, editing, calendar selection, accessibility and offline states |
-| [TypeScript and IndexedDB](docs/architecture.md) | Module boundaries, event types, queries, migrations and concurrent changes |
+| [Browser architecture](docs/architecture.md) | Native APIs, TypeScript contracts, IndexedDB transactions and concurrent changes |
+| [DOM rendering](docs/rendering.md) | HTML structure, rendering example, event handling and focus preservation |
 | [Read-only sync](docs/sync.md) | Google and Microsoft permissions, requests, recurrence, refresh and recovery |
 | [Implementation and acceptance tests](docs/verification.md) | Delivery sequence, provider checks and failure scenarios |
 

@@ -6,7 +6,7 @@ These are planned checks for the future application. Use synthetic data for auto
 
 ## Implementation order
 
-1. **Personal calendar.** Build the interval model, IndexedDB schema, editor and Agenda. Add backup and restore, then verify offline reload and concurrent edits.
+1. **Personal calendar.** Compile strict TypeScript to native modules with `tsc`. Build the interval model, native IndexedDB schema, editor and [DOM Agenda view](rendering.md). Add backup and restore, then verify offline reload and concurrent edits.
 2. **Calendar views.** Add Week, Month, calendar visibility and the responsive drawer. Seed fixtures for local events, locked imports, overlaps, all-day spans and daylight saving transitions.
 3. **Snapshot replacement.** Build the reader interface, coordinator and transactional import writer against a paginated fake provider. Simulate late responses, incomplete downloads and quota failure.
 4. **Provider connections.** Register browser clients, implement one adapter at a time and verify actual scopes, identity binding, paging and occurrence dates with test accounts.
@@ -18,6 +18,11 @@ Use a fixed clock for date tests. Run pure mapping and overlap tests in TypeScri
 
 | Exercise | Required result |
 | --- | --- |
+| Serve the compiled modules and static assets with all third-party requests blocked | Personal, navigation, editing and offline reload work. No authentication library loads before its provider is chosen. |
+| Render a title containing `<img src=x>` in Agenda and details | The literal title appears. No image node or extra request is created. |
+| Refresh the focused row, remove it, then switch views repeatedly | Focus follows the row or returns to its date heading. Each click opens one dialog. |
+| Finish a slow Week query after switching to Month during a refresh | Month remains visible. Any open draft keeps its values. |
+| Run without native Temporal | The UI labels UTC, keeps date-only spans intact and prevents ambiguous named-zone edits. |
 | Create, edit, reload offline, then delete a Personal event | Each committed change survives reload. No provider request contains event data. |
 | Open the same draft in two tabs and save both | The second editor sees a revision conflict and retains its draft. |
 | Save June 13–14 all day and switch between Tokyo and Los Angeles | Both dates remain occupied. June 15 stays clear. |

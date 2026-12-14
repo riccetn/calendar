@@ -1,6 +1,6 @@
 # Using the calendar
 
-[Design guide](../README.md) · [Storage](architecture.md) · [Sync](sync.md)
+[Design guide](../README.md) · [DOM rendering](rendering.md) · [Storage](architecture.md) · [Sync](sync.md)
 
 A user checking Wednesday should see that the dentist appointment belongs to this device, the team check-in comes from Outlook and lunch comes from Google. Only the dentist appointment can be rescheduled here.
 
@@ -10,7 +10,7 @@ A user checking Wednesday should see that the dentist appointment belongs to thi
 
 **Navigation.** Open at today in the browser's time zone. Previous and Next move one visible period. Today returns to the current date and scrolls the time grid to the current hour. The mini month highlights the displayed week. Switching between Week, Month and Agenda preserves the focused date. Use the locale's first day of week and hour format.
 
-**Reading a week.** Keep weekday headings and the all-day lane visible as hours scroll. Mark the current time on today's column only. Clip multi-day items at week edges with continuation indicators. Lay overlapping timed events in adjacent lanes, sorted by start and then duration. If labels no longer fit, offer a count that opens the complete day agenda. Keep short events operable without obscuring their neighbors.
+**Reading a week.** Use CSS Grid for the seven day columns and sticky weekday headings. Keep the all-day lane visible as hours scroll. Mark the current time on today's column only. Clip multi-day items at week edges with continuation indicators. Lay overlapping timed events in adjacent lanes, sorted by start and then duration. If labels no longer fit, offer a count that opens the complete day agenda. Keep short events operable without obscuring their neighbors.
 
 **Month.** Show all-day items first, then timed events. Display up to three rows per date where space permits. A “+3 more” button opens that date in Agenda. Selecting an empty date focuses it for New event.
 

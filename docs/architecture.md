@@ -1,8 +1,22 @@
-# TypeScript and IndexedDB
+# Browser architecture and IndexedDB
 
 [Design guide](../README.md) · [Provider protocol](sync.md) · [Acceptance tests](verification.md)
 
-Use a static HTTPS application built with strict TypeScript, React and Vite. Use the small `idb` wrapper for IndexedDB transactions and Temporal with a polyfill where needed. These are proposed implementation choices. Keep calendar arithmetic, validation and provider mapping in framework-independent modules.
+Serve static HTML, CSS and JavaScript over HTTPS. The only required development dependency is the TypeScript compiler. Run `tsc` with strict checking, target ES2022, preserve ES modules and include the DOM types. Use relative imports ending in `.js` in the TypeScript source. Emit to a public assets directory and load the entry point with `<script type="module" src="./assets/main.js"></script>`. Static hosting needs no bundler, package resolver or application server.
+
+## Browser APIs
+
+| Responsibility | Implementation |
+| --- | --- |
+| Views | Semantic HTML, [direct DOM updates](rendering.md), CSS Grid and media queries |
+| State | A typed object per tab for view, focus date and filters. Plain functions handle navigation and invalidate affected views. |
+| Storage | `indexedDB.open`, native transactions, `IDBKeyRange` and cursors. Generate local keys with `crypto.randomUUID()`. |
+| Time | Native `Temporal` for named-zone arithmetic, `Intl.DateTimeFormat` for localized labels and `Intl.Locale` for week conventions |
+| Sync | `fetch`, `URL`, `URLSearchParams` and `AbortController` for read-only calendar requests |
+| Offline and tabs | Service Worker, Cache Storage, `BroadcastChannel`, Page Visibility and optional Web Locks |
+| Backup | `Blob`, a temporary object URL with a download link, and a file input with `File.text()` for restore |
+
+Keep the core free of runtime packages. The two optional [sign-in adapters](sync.md) isolate provider authentication. Calendar arithmetic, validation, storage and rendering have no imports from those adapters.
 
 ## Data flow
 
@@ -21,7 +35,7 @@ flowchart LR
     Cache -->|imports and coverage| DB
 ```
 
-The views subscribe to a shared range query. Only committed changes invalidate it. The editor has no access to provider clients. The coordinator receives an import writer with no access to the local event store. An account session supplies authorization to its own provider adapter only.
+Navigation and filter changes request a new range. Data changes trigger a reread only after commit. The editor has no access to provider clients. The coordinator receives an import writer with no access to the local event store. An account session supplies authorization to its own provider adapter only.
 
 Cache versioned same-origin static assets with a service worker for offline reload after first use. Fetch application updates on the next online visit. Bypass caching for OAuth, API responses and third-party scripts. Load provider SDKs only when connecting. Calendar data lives in IndexedDB.
 
@@ -91,11 +105,28 @@ This finds events that started before the view. A query may scan many future row
 
 ### Time rules
 
+Feature-detect native `Temporal` at startup. Where unavailable, keep the calendar usable in UTC with `Date.UTC`, UTC getters and `Intl` formatting. Label the fallback, keep date-only events unchanged and disable named-zone editing until supported. Preserve saved zone preferences. Mark imports that need unavailable zone conversion incomplete. Offer a manual week start if the browser lacks `Intl.Locale.prototype.getWeekInfo`.
+
 Resolve wall times in an IANA zone. Ask which offset to use for repeated times and reject nonexistent local times with a valid alternative. Store instants plus the source zone when known, using UTC if only an instant is available. Changing the display zone preserves instants. Add calendar days to obtain day boundaries, since a day can have 23 or 25 hours. Distinguish repeated hours in the grid by offset and mark skipped hours unavailable.
 
 Keep all-day dates independent of display zone. June 13 through 14 becomes `[2026-06-13, 2026-06-15)`. A timed event ending exactly at midnight does not occupy the following day. After a display zone change, check existing coverage by both instants and dates and refresh to cover newly exposed edges.
 
 ### Writes and concurrent tabs
+
+Use the native request lifecycle. Queue related operations synchronously or in the preceding request's success handler while the transaction is active. Finish network calls and validation before opening a write transaction. Resolve writes on the transaction's `complete` event. A successful individual request can still be rolled back.
+
+For example, the editor can insert a validated, newly constructed local row with this helper. The caller creates the ID and initial revision. The unique key protects against accidental replacement.
+
+```ts
+function insertPersonal(db: IDBDatabase, event: Personal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("localEvents", "readwrite")
+    tx.oncomplete = () => resolve()
+    tx.onabort = () => reject(tx.error ?? new Error("Save aborted"))
+    tx.objectStore("localEvents").add(event)
+  })
+}
+```
 
 - In a read/write transaction, compare the editor's expected revision with the stored revision. Reject a missing or changed row, keep the draft and offer to reload the latest version. Otherwise increment the revision or delete the row. Await transaction completion before publishing.
 - On refresh start, increment and capture the calendar's generation in a short transaction. Fetch outside IndexedDB. In one final read/write transaction across `accounts`, `calendars` and `imports`, recheck membership and generation, delete the prior rows by calendar index, insert the validated replacement and update coverage and success time. Preserve current display settings. Abort on any error. A late failure may update the error code only if its generation is still current.
