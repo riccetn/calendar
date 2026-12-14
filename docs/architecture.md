@@ -1,0 +1,109 @@
+# TypeScript and IndexedDB
+
+[Design guide](../README.md) · [Provider protocol](sync.md) · [Acceptance tests](verification.md)
+
+Use a static HTTPS application built with strict TypeScript, React and Vite. Use the small `idb` wrapper for IndexedDB transactions and Temporal with a polyfill where needed. These are proposed implementation choices. Keep calendar arithmetic, validation and provider mapping in framework-independent modules.
+
+## Data flow
+
+```mermaid
+flowchart LR
+    UI[Week, Month, Agenda] -->|date range| Query[Calendar reader]
+    Query -->|read| DB[(IndexedDB)]
+    UI -->|local changes| Local[Personal editor]
+    Local -->|localEvents| DB
+    UI -->|connect or refresh| Sync[Refresh coordinator]
+    Sync -->|GET| Google[Google Calendar API]
+    Sync -->|GET| Graph[Microsoft Graph]
+    Google --> Map[Validate and normalize]
+    Graph --> Map
+    Map -->|complete calendar snapshot| Cache[Import writer]
+    Cache -->|imports and coverage| DB
+```
+
+The views subscribe to a shared range query. Only committed changes invalidate it. The editor has no access to provider clients. The coordinator receives an import writer with no access to the local event store. An account session supplies authorization to its own provider adapter only.
+
+Cache versioned same-origin static assets with a service worker for offline reload after first use. Fetch application updates on the next online visit. Bypass caching for OAuth, API responses and third-party scripts. Load provider SDKs only when connecting. Calendar data lives in IndexedDB.
+
+## Domain contracts
+
+```ts
+type Provider = "google" | "outlook"
+type Day = string // validated ISO calendar date, YYYY-MM-DD
+type Span =
+  | { kind: "timed", startMs: number, endMs: number, zone: string }
+  | { kind: "allDay", first: Day, until: Day }
+
+type Fields = { title: string, span: Span, location?: string }
+type Personal = Fields & {
+  source: "local", id: string, revision: number, notes?: string
+}
+type Imported = Readonly<Fields & {
+  source: Provider, calendarId: string, occurrenceId: string
+}>
+type Entry = Personal | Imported
+type WindowDates = { first: Day, until: Day, zone: string }
+
+interface PersonalEditor {
+  create(input: Fields & { notes?: string }): Promise<Personal>
+  update(event: Personal): Promise<Personal>
+  remove(id: string, expectedRevision: number): Promise<void>
+}
+
+interface CalendarReader {
+  list(range: WindowDates): Promise<readonly Entry[]>
+}
+
+interface ProviderReader {
+  listCalendars(signal: AbortSignal): AsyncIterable<{
+    remoteId: string, label: string
+  }>
+  occurrences(remoteId: string, range: WindowDates,
+              signal: AbortSignal): AsyncIterable<readonly Imported[]>
+}
+```
+
+Bind each reader to one authorized account. Yield batches from the adapter and commit only after iteration completes normally. Narrow on `source` to choose detail actions. The editor validates input at runtime, generates a fresh local UUID on create and looks up update/delete targets only in `localEvents`. Imported IDs never route to a provider mutation. TypeScript's `Readonly` is shallow, so expose copies of query results and keep writes behind these interfaces.
+
+## Database version 1
+
+Open `calendar` on a stable origin. Use array keys for compound identity to avoid collisions between unrelated IDs. All timestamps below are UTC milliseconds.
+
+| Object store | Primary key | Indexes and contents |
+| --- | --- | --- |
+| `localEvents` | `id` | Personal record, indexed by `span.endMs` and separately by `span.until` |
+| `accounts` | `id` (UUID) | Unique `[provider, subject]`, local label, connection status |
+| `calendars` | `id` (UUID) | Unique `[accountId, remoteId]`, index on `accountId`, label, visibility, color, generation, coverage, last success, last error code |
+| `imports` | `[calendarId, occurrenceId]` | Imported record, indexes on `calendarId`, `[calendarId, span.endMs]` and `[calendarId, span.until]` |
+| `preferences` | `key` | View, display zone, local visibility and color, first day of week |
+
+Only selected remote calendars have rows. The Personal calendar exists independently of accounts. Store coverage as a `WindowDates` value plus its resolved instant bounds. Missing success or coverage means the calendar has never completed a refresh. Never persist credentials, page URLs or provider response bodies.
+
+### Reading a range
+
+Treat every interval as half-open. For the selected dates resolve local midnights in the display zone to instants `a` and `b`. In a single read transaction, load visible calendars and metadata, then read both kinds of events from each relevant store.
+
+- **Timed** — seek ends strictly after `a`, then keep rows with `startMs < b`. For imports the compound index range is `IDBKeyRange.bound([id, a], [id, Infinity], true, false)`.
+- **All-day** — seek exclusive ends after the first visible date and keep `first < range.until`. Use a date string upper bound of `"9999-12-31"` for the same calendar. Missing nested keys automatically omit the other span kind from each index.
+- **Combine** — clip presentation to the visible range and each import's confirmed coverage. Retain the original span in details. Sort all-day first, then by start, duration and stable key. Never merge across calendars by title, time or iCalendar UID.
+
+This finds events that started before the view. A query may scan many future rows, especially for Personal. Benchmark before adding a day index. A day index would increase both migration cost and write volume for long events.
+
+### Time rules
+
+Resolve wall times in an IANA zone. Ask which offset to use for repeated times and reject nonexistent local times with a valid alternative. Store instants plus the source zone when known, using UTC if only an instant is available. Changing the display zone preserves instants. Add calendar days to obtain day boundaries, since a day can have 23 or 25 hours. Distinguish repeated hours in the grid by offset and mark skipped hours unavailable.
+
+Keep all-day dates independent of display zone. June 13 through 14 becomes `[2026-06-13, 2026-06-15)`. A timed event ending exactly at midnight does not occupy the following day. After a display zone change, check existing coverage by both instants and dates and refresh to cover newly exposed edges.
+
+### Writes and concurrent tabs
+
+- In a read/write transaction, compare the editor's expected revision with the stored revision. Reject a missing or changed row, keep the draft and offer to reload the latest version. Otherwise increment the revision or delete the row. Await transaction completion before publishing.
+- On refresh start, increment and capture the calendar's generation in a short transaction. Fetch outside IndexedDB. In one final read/write transaction across `accounts`, `calendars` and `imports`, recheck membership and generation, delete the prior rows by calendar index, insert the validated replacement and update coverage and success time. Preserve current display settings. Abort on any error. A late failure may update the error code only if its generation is still current.
+- Use Web Locks where available to avoid duplicate refreshes. The generation check protects against stale writes even without locks. Stop syncing or disconnect deletes the relevant calendar rows and imports atomically. Reconnecting after removal creates new UUIDs. A late response cannot recreate a deleted row.
+- Notify the initiating view and use `BroadcastChannel` to invalidate affected queries in other tabs after commit. Send IDs only. On focus, re-read current state even if a notification was missed. On disconnect, also invalidate the in-memory session in every tab.
+
+### Durability and upgrades
+
+Offer persistent storage via `navigator.storage.persist()` after the first save. Browsers can deny the request. Provide a local JSON export with version, export time and Personal rows. Exclude all imported data and credentials. A restore validates the full file and previews the count, then inserts new IDs atomically after confirmation. Warn that restoring twice can create duplicates.
+
+Run ordered schema changes in the upgrade transaction. Close old connections on `versionchange` and show a reload prompt. On a blocked upgrade, identify other tabs as the likely cause. Abort a failed migration without dropping the database. On quota errors preserve existing events, retain unsaved input, expose export and let the user choose which imports to clear. See [IndexedDB transactions and upgrades](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API/Using_IndexedDB).

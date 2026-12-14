@@ -1,0 +1,56 @@
+# Using the calendar
+
+[Design guide](../README.md) · [Storage](architecture.md) · [Sync](sync.md)
+
+A user checking Wednesday should see that the dentist appointment belongs to this device, the team check-in comes from Outlook and lunch comes from Google. Only the dentist appointment can be rescheduled here.
+
+## Week on desktop
+
+![Desktop week view showing three calendars, a source key, a current-time marker and a sync control](week.svg)
+
+**Navigation.** Open at today in the browser's time zone. Previous and Next move one visible period. Today returns to the current date and scrolls the time grid to the current hour. The mini month highlights the displayed week. Switching between Week, Month and Agenda preserves the focused date. Use the locale's first day of week and hour format.
+
+**Reading a week.** Keep weekday headings and the all-day lane visible as hours scroll. Mark the current time on today's column only. Clip multi-day items at week edges with continuation indicators. Lay overlapping timed events in adjacent lanes, sorted by start and then duration. If labels no longer fit, offer a count that opens the complete day agenda. Keep short events operable without obscuring their neighbors.
+
+**Month.** Show all-day items first, then timed events. Display up to three rows per date where space permits. A “+3 more” button opens that date in Agenda. Selecting an empty date focuses it for New event.
+
+**Source key.** Purple indicates Personal, green Google and blue Outlook in the examples. The sidebar pairs each calendar name with its source. Use a lock on imported cards, and include provider and read-only state in their accessible names. Allow a local color preference per calendar.
+
+## Agenda on a phone
+
+![Phone agenda for June 10 and 11 with explicit provider and read-only labels](agenda.svg)
+
+Below 720 CSS pixels, default to Agenda. Use a date strip, a chronological list grouped by day and a bottom bar for Calendars, view selection and New event. Selecting a date scrolls to its heading. Offer previous and next weeks through the date picker as well as swipe. Month uses a compact day count and opens the agenda on selection. Show details and forms in a full-height sheet. At intermediate widths, collapse the sidebar into the Calendars drawer before compressing the time grid.
+
+## Create and change events
+
+1. **Start locally.** On first launch, show an empty Personal calendar with “Add your first event” and “Connect a calendar”. Sign-in is optional. Explain storage on this browser before the first save.
+2. **Choose a time.** Select an empty slot or New event. Default to the selected slot or the next half hour on the focused date, with a one-hour duration. Show the destination as **Personal · On this device**. Offer title, start, end, time zone, all-day switch, optional location and notes.
+3. **Save.** Require a nonblank title and positive duration. For all-day events show an inclusive last day and store the following date as the exclusive end. Explain invalid or repeated local times inline. Keep the form open with its values on any error. Close and announce “Saved on this device” only after the transaction commits.
+4. **Open an event.** Show date, time, zone, calendar and location when available. Local details offer Edit and Delete. Confirm deletion by title and date. Imported details say “Read only · Change this event in Outlook” or the Google equivalent, with the last successful refresh. Omit change, delete, drag, resize and RSVP actions for imports.
+
+The first release creates single local events. It displays repeating provider events as individual occurrences. Invitations, local repeat rules and cross-device replication are outside this release.
+
+## Manage calendars
+
+Choose Google Calendar or Outlook, read what the app stores and grant read access in a provider popup. Show calendars with event access, initially unchecked. Confirm the selection and sync. Cancel leaves previous selections intact. Show each connection separately, including the account label, selected calendars, covered dates and each last successful refresh.
+
+| Control | Effect on this browser |
+| --- | --- |
+| Sidebar checkbox | Hide or show the calendar immediately. A hidden calendar still refreshes. |
+| Stop syncing a calendar | Confirm and erase its cached events and settings. The provider keeps the calendar. |
+| Sync now | Refresh selected calendars. Prompt for sign-in only through a user action. |
+| Disconnect account | Confirm removal of all its cached data and the local session. Explain how to remove the app's grant in provider settings. |
+| Export Personal | Download a versioned JSON backup of local events. Warn that the file contains readable personal data. Restore Personal previews a backup and adds its events after confirmation. |
+
+## Tell users what the app knows
+
+- **First refresh** — Show “Loading Studio…” alongside available calendars. A completed empty day says “No events”. A pending calendar cannot establish availability.
+- **Stale or partial** — Show “Outlook needs sign-in · Last updated yesterday at 16:20” with Reconnect. A failed refresh leaves the previous complete copy visible with its timestamp. Show an aggregate success time only when all selected calendars are current, using the oldest success.
+- **Offline** — Show cached events and keep local edits available. Explain “Offline · Showing saved events”. Restore refresh when online and authorized.
+- **Beyond coverage** — Keep navigation and local events available. Mark affected dates “Imported events unavailable for these dates” with a link back to today. Never infer free time from missing data.
+- **Storage trouble** — If IndexedDB cannot open, explain that saving is unavailable and offer Retry. If space runs out, keep the draft, offer export and suggest removing a cached calendar. Never erase Personal automatically.
+
+## Accessibility
+
+Use semantic buttons and checkboxes, visible focus, 44 px touch targets and WCAG AA text contrast. Provide a keyboard path for every gesture. In a grid use one tab stop, arrows to move, Enter to open and Escape to dismiss. Return focus to the invoking control, or the date if its event was deleted. Announce refresh results through a polite live region without moving focus. Agenda exposes the same events as a list with date headings. At 200% zoom, allow reflow to the compact layout.
