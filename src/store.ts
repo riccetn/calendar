@@ -1,12 +1,22 @@
-import { samples, today } from './model.js'
+import { obsoleteIds } from './migration.js'
 import type { Item } from './model.js'
 
-export function openStore(): Promise<IDBDatabase> {
+// Keep the existing database name so previously created events remain available.
+export function openStore(onBlocked:()=>void): Promise<IDBDatabase> {
   return new Promise((resolve,reject) => {
-    const request = indexedDB.open('riccetn-calendar-demo', 1)
-    request.onupgradeneeded = () => {
-      const store = request.result.createObjectStore('events',{keyPath:'id'})
-      for (const item of samples(today())) store.add(item)
+    const request = indexedDB.open('riccetn-calendar-demo', 2)
+    request.onblocked = onBlocked
+    request.onupgradeneeded = event => {
+      if (event.oldVersion===0) {
+        request.result.createObjectStore('events',{keyPath:'id'})
+      } else if (event.oldVersion===1) {
+        // Reads and deletes share the upgrade transaction. A failure rolls back both.
+        const store=request.transaction!.objectStore('events')
+        const rows=store.getAll()
+        rows.onsuccess=()=>{
+          for (const id of obsoleteIds(rows.result)) store.delete(id)
+        }
+      }
     }
     request.onsuccess = () => resolve(request.result)
     request.onerror = () => reject(request.error)
@@ -16,7 +26,7 @@ export function openStore(): Promise<IDBDatabase> {
 export function readAll(db: IDBDatabase): Promise<Item[]> {
   return new Promise((resolve,reject) => {
     const request = db.transaction('events').objectStore('events').getAll()
-    request.onsuccess = () => resolve(request.result)
+    request.onsuccess = () => resolve(request.result.filter((item:Item)=>item.source==='personal'))
     request.onerror = () => reject(request.error)
   })
 }

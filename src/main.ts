@@ -1,8 +1,8 @@
-import { add, calendars, changeMonth, date, first, format, fullDay, monday, range, samples, today } from './model.js'
-import type { Item, Source, View } from './model.js'
+import { add, changeMonth, date, first, format, fullDay, monday, range, today } from './model.js'
+import type { Item, View } from './model.js'
 import { button, el, get, icon, iconButton } from './dom.js'
 import { agenda, month, updateMarker, week, weekNumber } from './views.js'
-import { details, editor, info, modal, show } from './dialogs.js'
+import { editor, info, modal } from './dialogs.js'
 import { openStore, readAll, writePersonal } from './store.js'
 
 const mobile=matchMedia('(max-width: 720px)')
@@ -11,9 +11,8 @@ const side=get('sidebar')
 const drawer=get<HTMLDialogElement>('drawer')
 const content=get('content')
 const choice=get<HTMLSelectElement>('view-choice')
-const filters=get('filters')
-const sources=Object.keys(calendars) as Source[]
-const hidden=new Set<Source>()
+const personal=get<HTMLInputElement>('personal')
+const storage=get('storage')
 let key=today()
 let miniKey=key
 let view:View=mobile.matches?'agenda':'week'
@@ -64,33 +63,6 @@ function renderMini() {
   box.replaceChildren(header,grid)
 }
 
-function calendarControls() {
-  const group=el('div','calendar-controls')
-  for(const source of sources) {
-    const cal=calendars[source]
-    const row=el('label','source')
-    const checkbox=el('input')
-    checkbox.type='checkbox'
-    checkbox.checked=!hidden.has(source)
-    checkbox.setAttribute('aria-label',cal.name)
-    const mark=el('span','check')
-    mark.style.setProperty('--swatch','var(--'+cal.color+'-edge)')
-    mark.append(icon('check'))
-    const text=el('span','source-text',cal.name)
-    text.append(el('span','secondary',cal.origin))
-    row.append(checkbox,mark,text)
-    if(source!=='personal') row.append(icon('lock'))
-    checkbox.onchange=()=>{
-      if(checkbox.checked) hidden.delete(source)
-      else hidden.add(source)
-      render(true)
-      if(!filters.contains(checkbox)) filters.replaceChildren(calendarControls())
-    }
-    group.append(row)
-  }
-  return group
-}
-
 function period() {
   if(view==='month' || mobile.matches) return format(key,{month:'long',year:'numeric'})
   const start=view==='week'?monday(key):key
@@ -116,10 +88,7 @@ function newEvent(d=key, minute?:number, item?:Item) {
   editor(d,minute??start,async (value,remove)=>{
     await writePersonal(db!,value,remove)
     items=await readAll(db!)
-    if(!remove) {
-      hidden.delete('personal')
-      filters.replaceChildren(calendarControls())
-    }
+    if(!remove) personal.checked=true
     const target=value.start.slice(0,10)
     if(!remove && (target!==key || view==='week')) {
       navigate(target)
@@ -133,7 +102,7 @@ function newEvent(d=key, minute?:number, item?:Item) {
 const actions={
   pick:(d:string)=>navigate(d,'agenda'),
   create:newEvent,
-  open:(item:Item)=>item.source==='personal'?newEvent(item.start.slice(0,10),undefined,item):details(item),
+  open:(item:Item)=>newEvent(item.start.slice(0,10),undefined,item),
   async drop(value:Item) {
     if (!db || value.source!=='personal') return notify('This event is read only.')
     try {
@@ -151,7 +120,7 @@ const views={week,month,agenda}
 function render(keepScroll=false) {
   const left=content.scrollLeft
   const old=content.querySelector('.hours, .agenda-list')?.scrollTop
-  const visible=items.filter(e=>!hidden.has(e.source))
+  const visible=personal.checked ? items : []
   get('period').textContent=period()
   choice.value=view
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-view]')) {
@@ -185,13 +154,7 @@ function placeSidebar() {
 const commands:Record<string,()=>void>={
   new:()=>newEvent(),prev:()=>step(-1),next:()=>step(1),
   today:()=>navigate(today()),drawer:()=>drawer.showModal(),
-  info:()=>{drawer.close();info()},
-  manage:()=>{
-    drawer.close()
-    show('Manage calendars')
-    modal.append(el('p','secondary','Choose which calendars to show. Google and Outlook contain read-only demo events.'),calendarControls(),
-      button('Done','primary solid',()=>modal.close()))
-  }
+  info:()=>{drawer.close();info()}
 }
 for(const b of document.querySelectorAll<HTMLButtonElement>('[data-action]')) {
   const name=b.dataset.action!
@@ -209,14 +172,26 @@ for(const dialog of [modal,drawer]) {
 compact.onchange=placeSidebar
 mobile.onchange=()=>render(true)
 placeSidebar()
-filters.replaceChildren(calendarControls())
+document.querySelector('.check')!.append(icon('check'))
+personal.onchange=()=>render(true)
+
+function storageNotice(message:string) {
+  storage.hidden=false
+  storage.textContent=message
+}
+
 try {
-  db=await openStore()
+  db=await openStore(()=>storageNotice('Close other Calendar tabs to finish updating your calendar.'))
+  db.onversionchange=()=>{
+    db?.close()
+    db=undefined
+    storageNotice('Calendar has been updated. Reload this tab to continue.')
+  }
   items=await readAll(db)
+  storage.hidden=true
 } catch {
   db=undefined
-  items=samples(today())
-  notify('Site storage unavailable. Showing read-only samples.')
+  storageNotice('Cannot access your events. Allow site storage and reload this page to use Calendar.')
 }
 render()
 let current=today()

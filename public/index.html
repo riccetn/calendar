@@ -16,13 +16,15 @@
     <button class="primary new" data-action="new">New event</button>
     <section id="mini" aria-label="Date picker"></section>
     <section class="sources">
-      <h2>My calendars</h2>
-      <div id="filters"></div>
-      <button class="link" data-action="manage">Manage calendars</button>
+      <h2>My calendar</h2>
+      <label class="source">
+        <input id="personal" type="checkbox" checked aria-label="Personal">
+        <span class="check"></span>
+        <span class="source-text">Personal<span class="secondary">On this device</span></span>
+      </label>
     </section>
     <footer>
-      <span class="demo"><i></i>Demo data</span>
-      <button class="link" data-action="info">About this demo</button>
+      <button class="link" data-action="info">About Calendar</button>
     </footer>
   </aside>
   <main>
@@ -41,6 +43,7 @@
       </nav>
       <button class="compact primary new" data-action="new">New event</button>
     </header>
+    <div id="storage" role="alert" hidden></div>
     <div id="content"></div>
     <nav class="bottom" aria-label="Calendar tools">
       <button class="link" data-action="drawer">Calendars</button>

@@ -1,15 +1,9 @@
-export const calendars = {
-  personal: { name: 'Personal', origin: 'On this device', color: 'purple' },
-  google: { name: 'Friends', origin: 'Google', color: 'green' },
-  outlook: { name: 'Studio', origin: 'Outlook', color: 'blue' }
-}
-export type Source = keyof typeof calendars
 export type View = 'week' | 'month' | 'agenda'
 
-// The demo uses local wall-clock strings, with exclusive end boundaries.
+// Local wall-clock strings with exclusive end boundaries.
 export interface Item {
   id: string
-  source: Source
+  source: 'personal'
   title: string
   start: string
   end: string
@@ -97,37 +91,4 @@ export function layout(sorted: Item[], key: string) {
     if (free < 0) for (const other of group) other.count = ends.length
     return slot
   })
-}
-
-export function samples(anchor: string): Item[] {
-  const items: Item[] = []
-  for (let week=-8; week<=8; week++) {
-    const start = add(monday(anchor),7*week)
-    function event(offset:number, hour:number, duration:number, source:Source, title:string, location='') {
-      const key = add(start,offset)
-      const from = stamp(key,hour*60)
-      items.push({ id: source+'-'+from, title, source, start: from, end: stamp(key,(hour+duration)*60),
-        allDay: duration>=24, location, notes: '' })
-    }
-    event(0,9,1,'outlook','Planning','Studio · Room A')
-    event(0,12,1,'personal','Swim','City pool')
-    event(0,15,1.5,'outlook','Client review','Video call')
-    event(1,8.5,1,'personal','Morning run','Riverside Park')
-    event(1,10,1.5,'outlook','Design review','Studio · Room B')
-    event(1,14,1,'outlook','Client call')
-    event(1,18,1.5,'google','Book club','Elm Street Library')
-    event(2,8.5,1,'personal',week%3===0 ? 'Dentist' : 'Yoga')
-    event(2,11,1,'outlook','Team check-in','Video call')
-    event(2,12.5,1,'google','Lunch with Jo','Café June')
-    event(2,16,1.5,'personal','Piano practice')
-    event(3,9,1.5,'personal','Writing')
-    event(3,13,1.5,'outlook','Workshop','Studio · Room A')
-    event(3,17,1,'google','Tennis','Court 2')
-    event(4,10,1,'outlook','Demo','Video call')
-    event(4,13.5,1,'personal',week%2 ? 'Groceries' : 'Pack bags')
-    event(5,0,48,'google',week%2 ? 'Family visit' : 'Lake weekend')
-    event(5,9,1,'google',week%2 ? 'Farmers market' : 'Meet at station')
-    event(6,11,1.5,'google','Brunch','Orchard Café')
-  }
-  return items
 }

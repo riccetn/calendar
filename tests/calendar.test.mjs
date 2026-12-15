@@ -1,10 +1,12 @@
+import { obsoleteIds } from '../dist/migration.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { add, monday, changeMonth, eventsFor, layout, samples, stamp, isoWeek, clock, timeLabel, reschedule } from '../dist/model.js'
+import { add, monday, changeMonth, eventsFor, layout, stamp, isoWeek, clock, timeLabel, reschedule } from '../dist/model.js'
 import { writePersonal } from '../dist/store.js'
 
 const anchor = '2026-06-10'
-const items = samples(anchor)
+const original = {source:'personal', id:'personal-2026-06-08T12:00', start:'2026-06-08T12:00',
+  end:'2026-06-08T13:00', title:'Swim', location:'City pool', notes:'', allDay:false}
 
 test('calendar arithmetic handles month ends, leap days and year changes', () => {
   assert.equal(monday('2026-01-01'), '2025-12-29')
@@ -13,13 +15,33 @@ test('calendar arithmetic handles month ends, leap days and year changes', () =>
   assert.equal(stamp('2026-12-31', 1470), '2027-01-01T00:30')
 })
 
-test('seed data has unique identities and all three sources', () => {
-  assert.equal(new Set(items.map(item => item.id)).size, items.length)
-  assert.deepEqual(eventsFor(items, anchor).map(item => item.source), ['personal','outlook','google','personal'])
+test('upgrade removes only generated records and preserves a user-created lookalike', () => {
+  const personal = {...original,id:'personal-0f241d78-3fcc-42bf-bb5e-a7e9efbaea88'}
+  const imported = ['google','outlook'].map(source=>({...original,source,id:source+'-'+original.start}))
+  assert.deepEqual(obsoleteIds([]),[])
+  assert.deepEqual(obsoleteIds([original,personal,...imported]),[original.id,...imported.map(i=>i.id)])
+})
+
+test('upgrade preserves edits, including moved, resized and converted all-day appointments', () => {
+  for (const change of [{title:'Class'}, {location:'Pool'}, {notes:'Keep this'}, {allDay:true},
+      {start:'2026-06-08T11:00'}, {end:'2026-06-08T14:00'}, {end:'2026-06-09T13:00'}]) {
+    assert.deepEqual(obsoleteIds([{...original,...change}]),[])
+  }
+})
+
+test('upgrade identifies the original title of a rotating sample across year boundaries', () => {
+  const start='2027-01-06T08:30'
+  const providers = Array.from({length:17},(_,i)=>{
+    const date=stamp(add('2027-01-04',(i-8)*7),540)
+    return {source:'outlook',id:'outlook-'+date,start:date}
+  })
+  const item = {...original,id:'personal-'+start,start,end:'2027-01-06T09:30',title:'Dentist',location:''}
+  assert.ok(obsoleteIds([...providers,item]).includes(item.id))
+  assert.ok(!obsoleteIds([...providers,{...item,title:'Yoga'}]).includes(item.id))
 })
 
 test('all-day spans exclude the following midnight', () => {
-  const trip = items.find(item => item.start === '2026-06-13T00:00')
+  const trip = {allDay:true, start:'2026-06-13T00:00', end:'2026-06-15T00:00'}
   assert.equal(eventsFor([trip], '2026-06-13').length, 1)
   assert.equal(eventsFor([trip], '2026-06-14').length, 1)
   assert.equal(eventsFor([trip], '2026-06-15').length, 0)
@@ -32,7 +54,7 @@ test('overlapping appointments share columns and adjacent ones reclaim the space
 })
 
 test('personal writes reject provider records and forged source labels before opening a transaction', async () => {
-  const locked = items.find(e => e.source === 'google')
+  const locked = {source:'google',id:'google-2026-06-13T00:00'}
   await assert.rejects(writePersonal(null,locked,true), /Read only/)
   await assert.rejects(writePersonal(null,{...locked,source:'personal'}), /Read only/)
 })

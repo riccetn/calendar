@@ -1,9 +1,9 @@
-import { add, calendars, clock, fullDay, stamp } from './model.js'
+import { add, clock, fullDay, stamp } from './model.js'
 import type { Item } from './model.js'
 import { button, el, get, icon, iconButton } from './dom.js'
 
 export const modal = get<HTMLDialogElement>('modal')
-export function show(title:string) {
+function show(title:string) {
   const h=el('h2','',title)
   h.id='modal-heading'
   const head=el('div','modal-head')
@@ -14,30 +14,10 @@ export function show(title:string) {
 }
 
 export function info() {
-  show('About this demo')
-  modal.append(el('p','','These fictional events cover 17 weeks around your first visit. Times use your device’s time zone and a 24-hour clock.'),
-    el('p','','Drag Personal events to move them, or drag their edges to resize. In Agenda, drag the dotted grip to another day. Tap an event for exact times.'),
-    el('p','','Add, edit or delete Personal events in this browser. Clearing site data removes your changes.'),
-    el('p','','Google and Outlook are read-only examples. No accounts are connected.'))
-}
-
-export function details(item:Item) {
-  show(item.title)
-  const when=el('div','detail')
-  const start=item.start.slice(0,10), end=item.allDay?add(item.end,-1):item.end.slice(0,10)
-  const span=fullDay(start)+(item.allDay?'':' · '+clock(item.start))+
-    (start!==end?' – '+fullDay(end):'')+(item.allDay?' · All day':(start===end?' – ':' · ')+clock(item.end))
-  when.append(icon('time'),span)
-  const source=el('div','detail')
-  const cal=calendars[item.source]
-  source.append(icon('lock'),cal.name+' · '+cal.origin+' · Read only')
-  modal.append(when,source)
-  if (item.location) {
-    const place=el('div','detail')
-    place.append(icon('pin'),item.location)
-    modal.append(place)
-  }
-  modal.append(el('p','secondary','Sample event. No '+cal.origin+' account is connected.'))
+  show('About Calendar')
+  modal.append(el('p','','Your events are stored only in this browser on this device. Clearing site data removes them.'),
+    el('p','','Times use your device’s local clock. Weeks start on Monday.'),
+    el('p','','Drag events to move them, or drag their edges to resize. In Agenda, drag the dotted grip to another day. Tap an event for exact times.'))
 }
 
 function field(label:string, type:string, value:string) {

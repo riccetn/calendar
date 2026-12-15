@@ -1,15 +1,10 @@
 # Calendar
 
-A browser calendar built with TypeScript, the DOM, CSS Grid and IndexedDB. Explore Week, Month and Agenda with fictional appointments, calendar filters and automatic light and dark themes. The app has **zero runtime dependencies**.
+[Open Calendar](https://riccetn.github.io/calendar/) to start with an empty Personal calendar. Create, edit and delete events in Week, Month or Agenda. Times use your device’s local clock. The light and dark themes follow your browser preference.
 
-On first use the demo seeds 17 weeks around today. Create, edit or delete Personal events in your browser. Google Calendar and Outlook events are read-only samples. The demo never signs in or contacts either provider. Dates and times use your device’s local clock.
+**Your events live in IndexedDB in this browser profile on this device.** Clearing site data removes them. There is no server backup or cross-device sync. Google Calendar and Outlook are not connected.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/week-dark.svg">
-  <img src="docs/week.svg" alt="Week view with local appointments, locked meetings from two providers, and a multi-day trip">
-</picture>
-
-The calendar follows your browser’s light or dark preference, including changes while the page is open. Preview the week in [light](docs/week.svg) or [dark](docs/week-dark.svg) and the agenda in [light](docs/agenda.svg) or [dark](docs/agenda-dark.svg).
+The calendar uses TypeScript, the DOM and CSS Grid with zero runtime dependencies. The first visit after upgrading from the demo removes untouched samples and keeps events you created or changed. Close older Calendar tabs if the upgrade is waiting.
 
 ## Scheduling
 
@@ -19,7 +14,7 @@ The calendar uses Monday-based ISO weeks and a 24-hour clock. The week containin
 - **Month and all-day events** — Drag between dates, or drag the left or right edge to change a date.
 - **Agenda** — Drag the dotted grip to another day. Use the top or bottom edge to resize a timed event.
 
-Press Escape to cancel a drag. Click or tap the event to edit exact dates and times. Locked events stay read-only.
+Press Escape to cancel a drag. Click or tap the event to edit exact dates and times.
 
 ## Run locally
 
@@ -33,8 +28,6 @@ python3 -m http.server 3000 --directory dist
 
 Open [localhost:3000](http://localhost:3000). `npm test` compiles the app and runs the calendar tests. Run `npm run build` after edits to refresh the static files in `dist/`. Any static HTTP server can serve this directory.
 
-The demo stores appointments in the `riccetn-calendar-demo` IndexedDB database. Clearing this database resets the samples and deletes local edits. Use fictional information on shared devices or origins.
-
 ## GitHub Pages
 
 In **Settings → Pages**, choose **GitHub Actions** as the source. The [Calendar Pages workflow](.github/workflows/pages.yml) builds and tests every pull request to `main`. Pushes to `main` also deploy `dist/` to GitHub Pages. To deploy again, choose **Actions → Calendar Pages → Run workflow** on `main`.
@@ -43,7 +36,7 @@ The app uses relative asset URLs so it works at the project path `/calendar/`. O
 
 ## Design guide
 
-These documents include planned features beyond the demo, including provider authorization, synchronization, offline reload and backups.
+These design documents and their mockups include planned features such as provider authorization, synchronization, offline reload and backups.
 
 | Document | What it covers |
 | --- | --- |
