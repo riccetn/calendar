@@ -12,3 +12,25 @@ if (clientId) {
   await writeFile('dist/index.html',html.replace('name="google-client-id" content=""',
     'name="google-client-id" content="'+clientId+'"'))
 }
+
+// Serve the pinned MSAL browser and popup bridge scripts locally.
+const azure = 'node_modules/@azure/msal-browser/'
+await copyFile(azure+'lib/msal-browser.min.js','dist/msal-browser.min.js')
+await copyFile(azure+'lib/redirect-bridge/msal-redirect-bridge.min.js','dist/msal-redirect-bridge.min.js')
+await copyFile(azure+'LICENSE','dist/msal-LICENSE.txt')
+
+const cldr = 'node_modules/cldr-core/'
+const data = JSON.parse(await readFile(cldr+'supplemental/windowsZones.json','utf8'))
+const zones = data.supplemental.windowsZones.mapTimezones.map(entry=>entry.mapZone)
+  .filter(zone=>zone._territory==='001').map(zone=>[zone._other,zone._type])
+await writeFile('dist/windows-zones.js','// Unicode CLDR, see unicode-LICENSE.txt\nexport const windowsZones = '+JSON.stringify(Object.fromEntries(zones))+'\n')
+await copyFile(cldr+'LICENSE','dist/unicode-LICENSE.txt')
+
+const microsoftId = process.env.OUTLOOK_CLIENT_ID?.trim()
+if (microsoftId) {
+  const { validClientId } = await import('./dist/outlook-ui.js')
+  if (!validClientId(microsoftId)) throw Error('Expected a Microsoft Entra application client ID')
+  const html = await readFile('dist/index.html','utf8')
+  await writeFile('dist/index.html',html.replace('name="outlook-client-id" content=""',
+    'name="outlook-client-id" content="'+microsoftId+'"'))
+}

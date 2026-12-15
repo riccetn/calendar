@@ -1,31 +1,14 @@
-import { add, day, minutes, pad, stamp, today } from './model.js'
-import type { GoogleItem } from './model.js'
+import { add } from './model.js'
+import type { ImportedItem } from './model.js'
+import type { Calendar, Session, Snapshot, WindowDates } from './sync.js'
+import { displayTime, SyncError as GoogleError } from './sync.js'
+export { syncWindow, SyncError as GoogleError } from './sync.js'
 
 const api = 'https://www.googleapis.com/calendar/v3/'
 const scopes = ['openid', 'https://www.googleapis.com/auth/calendar.calendarlist.readonly',
   'https://www.googleapis.com/auth/calendar.events.readonly']
 
-export type Calendar = {id:string, name:string}
-export type Session = {access:string, expires:number}
-export type WindowDates = {first:string, until:string}
-export type Snapshot = Calendar & {
-  events: GoogleItem[]
-  window: WindowDates
-  synced: number
-  error?: string
-}
-export type Connection = {
-  clientId:string
-  subject:string
-  calendars:Snapshot[]
-  revision:string
-}
-
 export const validClientId = (id:string) => /^[0-9]+(?:-[a-zA-Z0-9_-]+)?\.apps\.googleusercontent\.com$/.test(id)
-export function syncWindow(key=today()): WindowDates {
-  return {first:add(key,-30),until:add(key,91)}
-}
-
 interface TokenResponse {
   access_token:string
   scope:string
@@ -88,10 +71,6 @@ export function authorize(auth:OAuth, clientId:string):Promise<Session> {
       error_callback:()=>reject(Error('Sign-in was closed or blocked. Allow popups and try again.'))
     }).requestAccessToken()
   })
-}
-
-export class GoogleError extends Error {
-  constructor(message:string, readonly status=0, readonly retryAt=0) {super(message)}
 }
 
 async function get(url:URL, session:Session, signal:AbortSignal) {
@@ -181,12 +160,7 @@ function instant(value:string|undefined) {
   return Date.parse(value)
 }
 
-function local(ms:number) {
-  const d=new Date(ms)
-  return day(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes())
-}
-
-export function normalize(row:RemoteEvent, cal:Calendar):GoogleItem|undefined {
+export function normalize(row:RemoteEvent, cal:Calendar):ImportedItem|undefined {
   if (row?.status==='cancelled') return
   if (typeof row?.id!=='string' || !row.id || !row.start || !row.end) throw Error('Incomplete Google event.')
   const base={source:'google' as const,id:JSON.stringify(['google',cal.id,row.id]),calendarId:cal.id,
@@ -201,14 +175,6 @@ export function normalize(row:RemoteEvent, cal:Calendar):GoogleItem|undefined {
   return displayTime({...base,allDay:false,startMs,endMs,start:'',end:''})
 }
 
-// Re-evaluate the device zone when reading cached events after travel.
-export function displayTime(item:GoogleItem) {
-  if (item.allDay || item.startMs===undefined || item.endMs===undefined) return item
-  const start=local(item.startMs), end=local(item.endMs)
-  // Very short events and repeated wall times still need a visible interval.
-  return {...item,start,end:end>start?end:stamp(start,minutes(start)+1)}
-}
-
 export async function download(cal:Calendar, window:WindowDates, session:Session, signal:AbortSignal):Promise<Snapshot> {
   const url=new URL('calendars/'+encodeURIComponent(cal.id)+'/events',api)
   url.search=new URLSearchParams({
@@ -216,7 +182,7 @@ export async function download(cal:Calendar, window:WindowDates, session:Session
     timeMin:add(window.first,-2)+'T00:00:00Z',timeMax:add(window.until,2)+'T00:00:00Z',
     fields:'kind,nextPageToken,items(id,status,summary,location,start,end)'
   }).toString()
-  const events=new Map<string,GoogleItem>()
+  const events=new Map<string,ImportedItem>()
   for await (const page of pages(url,session,signal)) {
     for (const row of page) {
       const item=normalize(row,cal)

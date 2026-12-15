@@ -1,4 +1,4 @@
-import { add, changeMonth, clock, date, eventsFor, first, format, fullDay, isoWeek, layout, monday, pad, range, stamp, timeLabel, today } from './model.js'
+import { providerNames, add, changeMonth, clock, date, eventsFor, first, format, fullDay, isoWeek, layout, monday, pad, range, stamp, timeLabel, today } from './model.js'
 import type { Item } from './model.js'
 import { button, el, icon } from './dom.js'
 import { enableDrag } from './drag.js'
@@ -25,20 +25,20 @@ function card(item:Item, style:string, actions:Actions) {
   const b = button('', 'event '+style, () => actions.open(item))
   b.dataset.id = item.id
   b.title = item.title+' · '+timeLabel(item)
-  if (item.source==='google') {
-    b.dataset.color='green'
-    b.title+=' · '+item.calendarName+' · Google · Read only'
+  if (item.source!=='personal') {
+    b.dataset.color=item.source==='google'?'green':'blue'
+    b.title+=' · '+item.calendarName+' · '+providerNames[item.source]+' · Read only'
   }
   b.setAttribute('aria-label',b.title)
   const title = el('strong','',item.title)
   if (style==='timed'||style==='agenda-entry') {
     const line=el('span','card-line')
-    if (item.source==='google') line.append(icon('lock'))
-    const source=item.source==='google' ? item.calendarName+' · Google · Read only' : item.location || 'Personal'
+    if (item.source!=='personal') line.append(icon('lock'))
+    const source=item.source!=='personal' ? item.calendarName+' · '+providerNames[item.source]+' · Read only' : item.location || 'Personal'
     line.append(el('span','',style==='timed' ? timeLabel(item) : source))
     b.append(title,line)
   } else {
-    if (item.source==='google') b.append(icon('lock'))
+    if (item.source!=='personal') b.append(icon('lock'))
     if (!item.allDay) b.append(el('span','small-time',clock(item.start)))
     b.append(title)
   }

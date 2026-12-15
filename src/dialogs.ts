@@ -1,5 +1,5 @@
-import { add, clock, fullDay, stamp } from './model.js'
-import type { GoogleItem, Item } from './model.js'
+import { providerNames, add, clock, fullDay, stamp } from './model.js'
+import type { ImportedItem, Item } from './model.js'
 import { button, el, get, icon, iconButton } from './dom.js'
 
 export const modal = get<HTMLDialogElement>('modal')
@@ -15,23 +15,24 @@ export function show(title:string) {
 
 export function info() {
   show('About Calendar')
-  modal.append(el('p','','Personal events stay in this browser. Clearing site data removes them. Google Calendar is optional and read only. Disconnecting clears the imported copies on this device.'),
+  modal.append(el('p','','Personal events stay in this browser. Clearing site data removes them. Google Calendar and Outlook are optional and read only. Disconnecting clears the imported copies on this device.'),
     el('p','','Times use your device’s local clock. Weeks start on Monday.'),
     el('p','','Drag events to move them, or drag their edges to resize. In Agenda, drag the dotted grip to another day. Tap an event for exact times.'))
 }
 
-export function googleDetails(item:GoogleItem) {
+export function importedDetails(item:ImportedItem) {
+  const provider=providerNames[item.source]
   show(item.title)
   const start=item.start.slice(0,10)
   const end=item.allDay?add(item.end,-1):item.end.slice(0,10)
   const source=el('div','detail')
-  source.append(icon('lock'),item.calendarName+' · Google · Read only')
+  source.append(icon('lock'),item.calendarName+' · '+provider+' · Read only')
   const date=(key:string)=>new Date(key+'T12:00').toLocaleDateString('en-GB',{dateStyle:'medium'})
   const span=date(start)+(item.allDay?'':' · '+clock(item.start))+
     (start!==end?' – '+date(end):'')+(item.allDay?' · All day':(start===end?' – ':' · ')+clock(item.end))
   modal.append(source,el('p','',span))
   if(item.location) modal.append(el('p','',item.location))
-  modal.append(el('p','secondary','Edit this event in Google Calendar.'))
+  modal.append(el('p','secondary','Edit this event in '+provider+'.'))
 }
 
 function field(label:string, type:string, value:string) {

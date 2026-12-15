@@ -2,8 +2,10 @@ import { add, changeMonth, date, first, format, fullDay, monday, range, today } 
 import type { Item, View } from './model.js'
 import { button, el, get, icon, iconButton } from './dom.js'
 import { agenda, month, updateMarker, week, weekNumber } from './views.js'
-import { editor, googleDetails, info, modal } from './dialogs.js'
-import { setupGoogle } from './google-ui.js'
+import { editor, importedDetails, info, modal } from './dialogs.js'
+import { google } from './google-ui.js'
+import { outlook } from './outlook-ui.js'
+import { setupSync } from './sync-ui.js'
 import { openStore, readAll, writePersonal } from './store.js'
 
 const mobile=matchMedia('(max-width: 720px)')
@@ -19,7 +21,7 @@ let miniKey=key
 let view:View=mobile.matches?'agenda':'week'
 let db:IDBDatabase|undefined
 let items:Item[]=[]
-let googleEvents:Awaited<ReturnType<typeof setupGoogle>>|undefined
+const sources:Awaited<ReturnType<typeof setupSync>>[]=[]
 let timer=0
 
 function notify(text:string) {
@@ -104,7 +106,7 @@ function newEvent(d=key, minute?:number, item?:Item) {
 const actions={
   pick:(d:string)=>navigate(d,'agenda'),
   create:newEvent,
-  open:(item:Item)=>item.source==='google'?googleDetails(item):newEvent(item.start.slice(0,10),undefined,item),
+  open:(item:Item)=>item.source!=='personal'?importedDetails(item):newEvent(item.start.slice(0,10),undefined,item),
   async drop(value:Item) {
     if (!db || value.source!=='personal') return notify('This event is read only.')
     try {
@@ -122,7 +124,7 @@ const views={week,month,agenda}
 function render(keepScroll=false) {
   const left=content.scrollLeft
   const old=content.querySelector('.hours, .agenda-list')?.scrollTop
-  const visible=[...(personal.checked ? items : []),...(googleEvents?.(key,view)??[])]
+  const visible=[...(personal.checked ? items : []),...sources.flatMap(events=>events(key,view))]
   get('period').textContent=period()
   choice.value=view
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-view]')) {
@@ -197,12 +199,14 @@ try {
 }
 render()
 if (db) {
-  try {
-    googleEvents=await setupGoogle(db,()=>render(true))
-    render(true)
-  } catch {
-    get('google').textContent='Could not load Google calendars. Reload to try again.'
+  for (const provider of [google,outlook]) {
+    try {
+      sources.push(await setupSync(provider,db,()=>render(true)))
+    } catch {
+      get(provider.id).textContent='Could not load '+provider.title+'. Reload to try again.'
+    }
   }
+  render(true)
 }
 let current=today()
 setInterval(()=>{

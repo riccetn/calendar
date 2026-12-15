@@ -2,9 +2,33 @@
 
 [Open Calendar](https://riccetn.github.io/calendar/) to start with an empty Personal calendar. Create, edit and delete events in Week, Month or Agenda. Times use your device’s local clock. The light and dark themes follow your browser preference.
 
-**Personal events stay in IndexedDB in this browser profile on this device.** Clearing site data removes them. There is no server backup or cross-device sync for Personal. Google Calendar is optional and read only. Outlook remains planned.
+**Personal events stay in IndexedDB in this browser profile on this device.** Clearing site data removes them. There is no server backup or cross-device sync for Personal. You can also connect one Google account and one Outlook account for read-only sync.
 
-The calendar uses TypeScript, the DOM and CSS Grid. The core has zero runtime dependencies. Connecting Google loads Google Identity Services directly from Google. Close older Calendar tabs if a database upgrade is waiting.
+The calendar uses TypeScript, the DOM and CSS Grid. The core has zero runtime dependencies. Connecting Google loads Google Identity Services directly from Google. Connecting Outlook loads Microsoft's sign-in library (MSAL) and a time zone table derived from Unicode CLDR from this site. Close older Calendar tabs if a database upgrade is waiting.
+
+## Outlook Calendar
+
+Open **Connect Outlook Calendar** in the sidebar or the Calendars drawer. If the site already has an application ID, choose **Continue with Microsoft**, sign in to an Outlook.com or Microsoft 365 mailbox, select calendars and choose **Sync selected**. Otherwise, register an app first.
+
+### Register a Microsoft application
+
+1. In [Microsoft Entra](https://entra.microsoft.com/), open **App registrations → New registration**. You need permission to register apps in a Microsoft Entra directory. If your organization restricts app registration or consent, ask your administrator for help.
+2. Name the app and choose **Accounts in any organizational directory and personal Microsoft accounts**.
+3. Under **Redirect URI**, choose **Single-page application (SPA)**. For this site, enter exactly `https://riccetn.github.io/calendar/outlook-redirect.html` and choose **Register**. For a local development registration use `http://localhost:3000/outlook-redirect.html`. The app uses authorization code flow with PKCE. Leave implicit grants disabled.
+4. Open **API permissions → Add a permission → Microsoft Graph → Delegated permissions**. Select **Calendars.ReadBasic** and choose **Add permissions**. You can remove the default `User.Read` permission from a new registration dedicated to Calendar. No mail or write permissions are needed.
+5. In **Overview**, copy the public **Application (client) ID**. Paste it under **Microsoft Entra setup** in Calendar and choose **Continue with Microsoft**. Never create or paste a client secret for Calendar.
+
+If sign-in fails, allow popups and check that **Authentication** lists the exact redirect URI shown by Calendar under the SPA platform. Make sure the account has an Outlook mailbox.
+
+To supply the public ID for all visitors, optionally set the GitHub Actions variable `OUTLOOK_CLIENT_ID` under **Settings → Secrets and variables → Actions → Variables** and rerun **Calendar Pages**. For local builds, set the same environment variable before `npm run build`. The build embeds this ID in the HTML.
+
+### Outlook sync and privacy
+
+Blue events are locked. Make changes in Outlook. Calendar reads the previous 30 days, today and the next 90 days. It refreshes about every 15 minutes while the tab is visible and authorized. Choose **Sync now** to refresh immediately. If a calendar refresh fails, the last complete copy stays visible. Check **Manage** for details.
+
+Tokens stay in memory. Calendar tries to renew access while open. After a reload, choose **Reconnect Outlook** and sign in to the same account. The public application ID, account and calendar identifiers, calendar names, sync status, event titles, times and locations stay in IndexedDB. Anyone using this browser profile can see the saved events even after sign-out.
+
+Uncheck a calendar to hide it. Use **Manage → Choose calendars** to remove individual calendars, or **Manage → Disconnect Outlook** to clear all Outlook copies on this device. To revoke access at Microsoft, use [personal account permissions](https://account.live.com/consent/Manage) or [My Apps](https://myapplications.microsoft.com/) for work and school accounts.
 
 ## Google Calendar
 
@@ -58,7 +82,7 @@ The app uses relative asset URLs so it works at the project path `/calendar/`. O
 
 ## Design guide
 
-These design documents and their mockups include planned features such as Outlook sync, offline reload and backups.
+These design documents and their mockups include planned features such as offline reload and backups.
 
 | Document | What it covers |
 | --- | --- |

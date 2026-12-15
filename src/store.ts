@@ -1,14 +1,15 @@
 import { obsoleteIds } from './migration.js'
-import type { Item } from './model.js'
-import type { Connection } from './google.js'
+import type { Item, ProviderName } from './model.js'
+import type { Connection } from './sync.js'
 
 // Keep the existing database name so previously created events remain available.
 export function openStore(onBlocked:()=>void): Promise<IDBDatabase> {
   return new Promise((resolve,reject) => {
-    const request = indexedDB.open('riccetn-calendar-demo', 3)
+    const request = indexedDB.open('riccetn-calendar-demo', 4)
     request.onblocked = onBlocked
     request.onupgradeneeded = event => {
-      request.result.createObjectStore('google')
+      request.result.createObjectStore('outlook')
+      if (event.oldVersion<3) request.result.createObjectStore('google')
       if (event.oldVersion===0) {
         request.result.createObjectStore('events',{keyPath:'id'})
       } else if (event.oldVersion===1) {
@@ -25,9 +26,9 @@ export function openStore(onBlocked:()=>void): Promise<IDBDatabase> {
   })
 }
 
-export function readGoogle(db:IDBDatabase):Promise<Connection|undefined> {
+export function readConnection(db:IDBDatabase, provider:ProviderName):Promise<Connection|undefined> {
   return new Promise((resolve,reject)=>{
-    const read=db.transaction('google').objectStore('google').get('account')
+    const read=db.transaction(provider).objectStore(provider).get('account')
     read.onsuccess=()=>resolve(read.result)
     read.onerror=()=>reject(read.error)
   })
@@ -35,10 +36,10 @@ export function readGoogle(db:IDBDatabase):Promise<Connection|undefined> {
 
 // Compare the previous revision inside the write transaction. A late refresh
 // cannot restore calendars removed by another tab or overwrite newer data.
-export function replaceGoogle(db:IDBDatabase, previous:Connection|undefined, next?:Connection):Promise<void> {
+export function replaceConnection(db:IDBDatabase, provider:ProviderName, previous:Connection|undefined, next?:Connection):Promise<void> {
   return new Promise((resolve,reject)=>{
-    const tx=db.transaction('google','readwrite')
-    const store=tx.objectStore('google')
+    const tx=db.transaction(provider,'readwrite')
+    const store=tx.objectStore(provider)
     const read=store.get('account')
     read.onsuccess=()=>{
       if (read.result?.revision!==previous?.revision) return tx.abort()
@@ -46,7 +47,7 @@ export function replaceGoogle(db:IDBDatabase, previous:Connection|undefined, nex
       else store.delete('account')
     }
     tx.oncomplete=()=>resolve()
-    tx.onabort=()=>reject(tx.error ?? Error('Google calendars changed in another tab. Please retry.'))
+    tx.onabort=()=>reject(tx.error ?? Error('Calendars changed in another tab. Please retry.'))
   })
 }
 

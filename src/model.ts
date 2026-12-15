@@ -10,14 +10,16 @@ interface EventFields {
   location: string
   notes: string
 }
-export interface GoogleItem extends EventFields {
-  source:'google'
+export type ProviderName = 'google' | 'outlook'
+export const providerNames={google:'Google',outlook:'Outlook'}
+export interface ImportedItem extends EventFields {
+  source:ProviderName
   calendarId:string
   calendarName:string
   startMs?:number
   endMs?:number
 }
-export type Item = (EventFields & {source:'personal'}) | GoogleItem
+export type Item = (EventFields & {source:'personal'}) | ImportedItem
 
 export const pad = (n: number) => String(n).padStart(2, '0')
 export const day = (date: Date) => [date.getFullYear(), pad(date.getMonth()+1), pad(date.getDate())].join('-')

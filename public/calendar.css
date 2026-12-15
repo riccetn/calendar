@@ -226,21 +226,25 @@ p { margin: 12px 0 }
 .drag-block { position: absolute; inset-inline: 2px; min-height: 10px; padding: 5px; z-index: 4; border-radius: 8px; overflow: hidden; font-weight: 600; pointer-events: none; opacity: .9 }
 .drag-label { position: fixed; z-index: 5; border-radius: 8px; background: var(--text); color: var(--canvas); padding: 8px 12px; pointer-events: none; font-weight: 600; font-size: 13px; box-shadow: 0 3px 12px #0002 }
 
-/* Google Calendar */
-#google .check { border-color: var(--green-edge); flex: none }
-#google .source input:checked + .check { background-color: var(--green-edge) }
-#google .source-text { min-width: 0; overflow-wrap: anywhere }
-#google .source > svg { margin-left: auto; color: var(--muted); width: 15px }
-.google-actions { display: flex; flex-wrap: wrap; gap: 0 14px; font-size: 13px }
+/* Imported calendars */
+#google { --provider: var(--green-edge) }
+#outlook { --provider: var(--blue-edge) }
+#outlook:has(.source) { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--grid) }
+:is(#google,#outlook) .connect { text-align: left }
+:is(#google,#outlook) .check { border-color: var(--provider); flex: none }
+:is(#google,#outlook) .source input:checked + .check { background-color: var(--green-edge) }
+:is(#google,#outlook) .source-text { min-width: 0; overflow-wrap: anywhere }
+:is(#google,#outlook) .source > svg { margin-left: auto; color: var(--muted); width: 15px }
+.connection-actions { display: flex; flex-wrap: wrap; gap: 0 14px; font-size: 13px }
 .sync-status { border-top: 1px solid var(--grid); margin-top: 8px; padding-top: 12px; font-size: 13px; overflow-wrap: anywhere }
 .sync-row { border-top: 1px solid var(--grid); padding: 12px 0; overflow-wrap: anywhere }
-.google-picker { overflow: auto; max-height: 45dvh; margin-bottom: 14px }
-.google-picker label { padding: 9px 0; cursor: pointer; margin: 0; overflow-wrap: anywhere }
-.google-picker input { flex: none }
-.google-help { margin: 16px 0; color: var(--muted) }
-.google-help summary { color: var(--accent); cursor: pointer; font-weight: 600 }
-.google-help code { overflow-wrap: anywhere; color: var(--text) }
-.google-help label { margin-top: 14px; color: var(--text) }
-#google-notice { padding: 8px 18px; color: var(--text); background: var(--selection); font-size: 13px }
+.connection-picker { overflow: auto; max-height: 45dvh; margin-bottom: 14px }
+.connection-picker label { padding: 9px 0; cursor: pointer; margin: 0; overflow-wrap: anywhere }
+.connection-picker input { flex: none }
+.connection-help { margin: 16px 0; color: var(--muted) }
+.connection-help summary { color: var(--accent); cursor: pointer; font-weight: 600 }
+.connection-help code { overflow-wrap: anywhere; color: var(--text) }
+.connection-help label { margin-top: 14px; color: var(--text) }
+#google-notice, #outlook-notice { padding: 8px 18px; color: var(--text); background: var(--selection); font-size: 13px }
 .event svg { width: 13px; height: 13px }
 #modal p { overflow-wrap: anywhere }

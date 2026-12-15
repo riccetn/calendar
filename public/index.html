@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
+  <meta name="outlook-client-id" content="">
   <meta name="google-client-id" content="">
   <title>Calendar</title>
   <link rel="icon" href="./calendar.svg">
@@ -24,6 +25,7 @@
         <span class="source-text">Personal<span class="secondary">On this device</span></span>
       </label>
       <div id="google"></div>
+      <div id="outlook"></div>
     </section>
     <footer>
       <button class="link" data-action="info">About Calendar</button>
@@ -46,6 +48,7 @@
       <button class="compact primary new" data-action="new">New event</button>
     </header>
     <div id="storage" role="alert" hidden></div>
+    <div id="outlook-notice" role="status" hidden></div>
     <div id="google-notice" role="status" hidden></div>
     <div id="content"></div>
     <nav class="bottom" aria-label="Calendar tools">

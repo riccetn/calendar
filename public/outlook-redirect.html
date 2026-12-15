@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <title>Microsoft sign-in</title>
+</head>
+<body>
+  <p>Completing Microsoft sign-in…</p>
+  <script src="./msal-redirect-bridge.min.js"></script>
+  <script>
+    msalRedirectBridge.broadcastResponseToMainFrame().catch(() => {
+      document.querySelector('p').textContent = 'Return to Calendar and start Microsoft sign-in again.'
+    })
+  </script>
+</body>
+</html>
