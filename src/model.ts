@@ -28,6 +28,16 @@ export function add(key: string, n: number) {
   return day(d)
 }
 export const monday = (key: string) => add(key, -((date(key).getDay()+6)%7))
+// ISO week 1 contains January 4. Thursday determines the week-year.
+// Compare date-only strings at UTC midnight so DST never shortens a week.
+export function isoWeek(key: string) {
+  const start = monday(key)
+  const year = add(start, 3).slice(0, 4)
+  const week = 1 + daysBetween(monday(year+'-01-04'), start) / 7
+  return {year, week}
+}
+export const daysBetween = (a:string, b:string) =>
+  (Date.parse(b.slice(0,10)) - Date.parse(a.slice(0,10))) / 86400000
 export const first = (key: string) => key.slice(0,7)+'-01'
 export function changeMonth(key: string, offset: number) {
   const d = date(first(key))
@@ -38,16 +48,29 @@ export function changeMonth(key: string, offset: number) {
 export const range = (key: string, count: number) => Array.from({length: count}, (_, i) => add(key,i))
 export const format = (key: string, options: Intl.DateTimeFormatOptions) => date(key).toLocaleDateString('en-US',options)
 export const fullDay = (key: string) => format(key, {weekday:'long', month:'long',day:'numeric'})
-export const clock = (v: string) => {
-  const hours = Number(v.slice(11,13))
-  return (hours%12 || 12) + (v.endsWith(':00') ? '' : v.slice(13,16)) + (hours < 12 ? ' AM' : ' PM')
-}
+export const clock = (v: string) => v.slice(11,16)
 export const minutes = (time: string) => Number(time.slice(11,13))*60 + Number(time.slice(14,16))
 export const stamp = (key: string, min=0) => add(key,Math.floor(min/1440))+'T'+pad(Math.floor(min/60)%24)+':'+pad(min%60)
 export function timeLabel(item: Item) {
   if (item.allDay) return 'All day'
-  const a = clock(item.start), b = clock(item.end)
-  return (a.slice(-2) === b.slice(-2) ? a.slice(0,-3) : a) + ' – ' + b
+  return clock(item.start) + ' – ' + clock(item.end)
+}
+
+export type DragMode = 'move' | 'start' | 'end'
+// Wall-clock arithmetic preserves the displayed time across DST boundaries.
+function shift(value:string, delta:number) {
+  const total = minutes(value) + delta
+  const days = Math.floor(total / 1440)
+  return stamp(add(value, days), total - days * 1440)
+}
+
+export function reschedule(item:Item, mode:DragMode, delta:number): Item {
+  if (item.source !== 'personal' || !Number.isInteger(delta)) return item
+  if (item.allDay && delta % 1440 !== 0) return item
+  const start = mode === 'end' ? item.start : shift(item.start, delta)
+  const end = mode === 'start' ? item.end : shift(item.end, delta)
+  if (start >= end) return item
+  return {...item, start, end}
 }
 export function eventsFor(items: Item[], key: string) {
   const start = stamp(key), end = stamp(key,1440)

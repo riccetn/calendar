@@ -1,15 +1,25 @@
-import { add, calendars, changeMonth, clock, date, eventsFor, first, format, fullDay, layout, monday, pad, range, stamp, timeLabel, today } from './model.js'
+import { add, calendars, changeMonth, clock, date, eventsFor, first, format, fullDay, isoWeek, layout, monday, pad, range, stamp, timeLabel, today } from './model.js'
 import type { Item } from './model.js'
 import { button, el, icon } from './dom.js'
+import { enableDrag } from './drag.js'
 
 export interface Actions {
   pick: (key:string) => void
   create: (key:string, minute?:number) => void
   open: (item:Item) => void
+  drop: (item:Item) => Promise<void>
 }
 const zone = () => Intl.DateTimeFormat('en-US',{timeZoneName:'short'}).formatToParts(new Date()).find(p=>p.type==='timeZoneName')?.value
 const short = (key:string) => format(key,{weekday:'short'})
 const num = (key:string) => String(date(key).getDate())
+
+export function weekNumber(key:string, prefix='') {
+  const {week,year}=isoWeek(key)
+  const n=el('span','week-number',prefix+pad(week))
+  n.title='ISO week '+week+' of '+year
+  n.setAttribute('aria-label',n.title)
+  return n
+}
 
 function card(item:Item, style:string, actions:Actions) {
   const cal = calendars[item.source]
@@ -37,6 +47,7 @@ function strip(days:string[], selected:string, actions:Actions) {
   const row=el('div','date-strip')
   for (const key of days) {
     const b=button('', 'day-head',()=>actions.pick(key))
+    b.dataset.day=key
     const n=el('span','date-number',num(key))
     if (key===today()) n.setAttribute('aria-current','date')
     if (key===selected) b.classList.add('selected')
@@ -51,7 +62,9 @@ export function week(key:string, items:Item[], actions:Actions) {
   const days=range(monday(key),7)
   const wrap=el('div','week')
   const header=strip(days,key,actions)
-  header.prepend(el('span','gutter',zone()))
+  const gutter=el('span','gutter week-label')
+  gutter.append(weekNumber(key,'W'),el('span','',zone()))
+  header.prepend(gutter)
   const all=el('div','all-day')
   const label=el('span','gutter','All day')
   all.append(label)
@@ -60,6 +73,7 @@ export function week(key:string, items:Item[], actions:Actions) {
     const last=days.filter(d=>stamp(d)<item.end).length
     const b=card(item,'banner',actions)
     b.style.gridColumn=(firstDay+2)+' / '+(last+2)
+    enableDrag(b,item,'banner',days[firstDay],actions.drop,days[6])
     all.append(b)
   }
   const body=el('div','hours')
@@ -73,6 +87,7 @@ export function week(key:string, items:Item[], actions:Actions) {
   grid.append(labels)
   for (const [i,d] of days.entries()) {
     const col=el('section','day-column calendar-cell'+(i>4?' weekend':'')+(d===today()?' today':''))
+    col.dataset.day=d
     col.setAttribute('aria-label',fullDay(d))
     const slot=button('', 'slot',()=>actions.create(d))
     slot.setAttribute('aria-label','New event on '+fullDay(d))
@@ -89,6 +104,7 @@ export function week(key:string, items:Item[], actions:Actions) {
       b.style.left='calc('+100*s.column/s.count+'% + 4px)'
       b.style.width='calc('+100/s.count+'% - 8px)'
       if(s.end-s.start<50) b.classList.add('short')
+      enableDrag(b,s.item,'timed',d,actions.drop)
       col.append(b)
     }
     if(d===today()) col.append(el('div','now marker'))
@@ -106,10 +122,13 @@ export function month(key:string,items:Item[],actions:Actions) {
   while(days.length>28 && days[days.length-7]>=end) days.splice(-7)
   const grid=el('div','month')
   grid.style.gridTemplateRows='32px repeat('+days.length/7+', minmax(0,1fr))'
+  grid.append(el('span','weekday','Wk'))
   for(const d of days.slice(0,7)) grid.append(el('span','weekday',short(d)))
-  for(const d of days) {
+  for(const [i,d] of days.entries()) {
+    if (i%7===0) grid.append(weekNumber(d))
     const list=eventsFor(items,d)
     const cell=el('section','month-cell calendar-cell')
+    cell.dataset.day=d
     if (d.slice(0,7)!==key.slice(0,7)) cell.classList.add('outside')
     if (d===today()) cell.classList.add('today')
     const n=button(num(d),'date-number',()=>actions.pick(d))
@@ -118,7 +137,11 @@ export function month(key:string,items:Item[],actions:Actions) {
     cell.append(n)
     const compact=matchMedia('(max-width: 720px)').matches
     const maximum=compact ? 0 : (innerHeight<760 ? 1 : 2)
-    for(const item of list.slice(0,maximum)) cell.append(card(item,'month-entry',actions))
+    for(const item of list.slice(0,maximum)) {
+      const b=card(item,'month-entry',actions)
+      enableDrag(b,item,'month',d,actions.drop)
+      cell.append(b)
+    }
     if(list.length>maximum) cell.append(button(compact?String(list.length)+' events':'+'+(list.length-maximum)+' more','more',()=>actions.pick(d)))
     cell.onclick=e=>{
       if(e.target===cell) {
@@ -137,8 +160,11 @@ export function agenda(key:string, items:Item[], actions:Actions) {
   const list=el('div','agenda-list')
   for (const d of range(key,7)) {
     const section=el('section','agenda-day')
+    section.dataset.day=d
     const heading=el('h2','',fullDay(d))
-    heading.append(el('span','secondary',zone()))
+    const meta=el('span','secondary')
+    meta.append(weekNumber(d,'W'),' · '+zone())
+    heading.append(meta)
     section.append(heading)
     const entries=eventsFor(items,d)
     if (!entries.length) section.append(button('No events · Add event','link empty',()=>actions.create(d)))
@@ -146,7 +172,9 @@ export function agenda(key:string, items:Item[], actions:Actions) {
       const row=el('div','agenda-row')
       const when=el('div','when',item.allDay?'All day':clock(item.start))
       if(!item.allDay) when.append(el('span','secondary',clock(item.end)))
-      row.append(when,card(item,'agenda-entry',actions))
+      const b=card(item,'agenda-entry',actions)
+      enableDrag(b,item,'agenda',d,actions.drop)
+      row.append(when,b)
       section.append(row)
     }
     list.append(section)
@@ -160,6 +188,6 @@ export function updateMarker() {
   const now=new Date()
   if(line) {
     line.style.top=(now.getHours()*60+now.getMinutes())/14.4+'%'
-    line.title=now.getHours()+':'+pad(now.getMinutes())
+    line.title=pad(now.getHours())+':'+pad(now.getMinutes())
   }
 }

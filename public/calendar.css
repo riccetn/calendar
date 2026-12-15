@@ -33,12 +33,12 @@ aside { width: var(--rail); padding: 0 22px; display: flex; flex-direction: colu
 .mini-header h2 { margin-right: auto }
 .mini-header button { width: 32px }
 .mini-header svg { width: 16px }
-.mini-grid { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); row-gap: 2px; text-align: center; font-size: 13px }
+.mini-grid { display: grid; grid-template-columns: 24px repeat(7,minmax(0,1fr)); row-gap: 2px; text-align: center; font-size: 13px }
 .mini-grid > span { font-size: 11px; font-weight: 700; color: var(--muted); line-height: 28px }
 .mini-grid button { display: grid; place-items: center; border-radius: 0; font-weight: 400 }
 .mini-grid .left { border-radius: 24px 0 0 24px }
 .mini-grid .right { border-radius: 0 24px 24px 0 }
-.mini-grid button span { display: grid; width: 27px; height: 27px; place-items: center; border-radius: 50% }
+.mini-grid button span { display: grid; width: min(100%,27px); height: 27px; place-items: center; border-radius: 50% }
 .mini-grid [aria-current] { font-weight: 700 }
 .outside { color: var(--muted) }
 .picked,.selected .date-number:not([aria-current]) { box-shadow: inset 0 0 0 1.5px var(--accent) }
@@ -103,7 +103,7 @@ header { height: 82px; flex: none; border-bottom: 1px solid var(--grid); padding
 .marker::before { content: ''; position: absolute; width: 10px; height: 10px; background: inherit; border-radius: 50%; top: -4px; left: -5px }
 
 /* Month and agenda */
-.month { height: 100%; min-height: 655px; display: grid; grid-template-columns: repeat(7,minmax(0,1fr)) }
+.month { height: 100%; min-height: 655px; display: grid; grid-template-columns: 42px repeat(7,minmax(0,1fr)) }
 .month .weekday { place-self: center }
 .month-cell { border: 1px solid var(--grid); border-width: 1px 0 0 1px; min-height: 0; padding: 4px; display: flex; flex-direction: column; gap: 3px; cursor: pointer }
 .month-cell:hover { background-color: var(--panel) }
@@ -176,7 +176,7 @@ p { margin: 12px 0 }
   .agenda-entry { padding-inline: 14px }
   .agenda .date-strip { padding-block: 6px 12px }
   .agenda .date-number { font-size: 18px }
-  .month { min-height: 375px }
+  .month { min-height: 375px; grid-template-columns: 26px repeat(7,minmax(0,1fr)) }
   .month-cell { align-items: center; padding: 2px 0 }
   .more { font-size: 10px; align-self: center; padding: 0 }
   .agenda-day h2 { margin-top: 19px }
@@ -191,3 +191,40 @@ p { margin: 12px 0 }
   .date-fields,.date-fields.whole { grid-template-columns: 1fr }
   .dialog-actions .solid { padding-inline: 10px }
 }
+
+/* ISO week numbers */
+.week-label { display: grid; justify-items: center; gap: 6px }
+.week-label .week-number { color: var(--accent); background: var(--selection); border-radius: 6px; padding: 3px 6px; font-weight: 700 }
+.mini-grid > .week-number, .mini-grid > .week-column { border-right: 1px solid var(--grid); margin-right: 3px; font-weight: 500; font-size: 11px }
+.month > .week-number { background: var(--panel); text-align: center; color: var(--muted); font-size: 12px; font-weight: 600; padding-top: 11px; border-top: 1px solid var(--grid) }
+.agenda .week-number { font-weight: 600 }
+.week-number, .labels, .when, .card-line, .drag-label { font-variant-numeric: tabular-nums }
+
+/* Direct manipulation */
+.movable { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none }
+.movable:not(.timed) { position: relative }
+.movable:not(.agenda-entry), .grip { touch-action: none }
+.movable.horizontal { padding-inline: 12px }
+.grip { position: absolute; display: grid; place-items: center; opacity: .48 }
+.grip:hover, .movable:hover .grip { opacity: 1 }
+.grip::after { content: ''; background: currentColor; border-radius: 4px }
+.vertical .grip:not(.move) { height: min(10px,26%); left: 0; width: 100%; cursor: ns-resize }
+.vertical .grip::after { height: 2px; width: 18px }
+.vertical .start { top: 0 }
+.vertical .end { bottom: 0 }
+.timed.short .grip:not(.move) { width: 45%; left: 55% }
+.timed.short .grip::after { opacity: 0 }
+.timed.short:hover .grip::after { opacity: 1 }
+.horizontal .grip:not(.move) { top: 0; height: 100%; width: 11px; cursor: ew-resize }
+.horizontal .grip::after { width: 2px; height: 12px }
+.horizontal .start { left: 0 }
+.horizontal .end { right: 0 }
+.agenda-entry.movable { padding-right: 44px }
+.agenda-entry .move { width: 36px; right: 5px; height: 60%; top: 20%; cursor: grab }
+.agenda-entry .move::after { width: 12px; height: 18px; background: radial-gradient(circle,currentColor 1.4px,transparent 1.6px) 0 0/6px 6px }
+.agenda-entry.horizontal .move { right: 10px }
+.agenda-entry.vertical .grip:not(.move) { height: 16px }
+.dragging { cursor: grabbing; opacity: .4 }
+.drag-block,.drop-target { outline: 2px solid var(--accent); outline-offset: -2px; background-color: var(--selection) }
+.drag-block { position: absolute; inset-inline: 2px; min-height: 10px; padding: 5px; z-index: 4; border-radius: 8px; overflow: hidden; font-weight: 600; pointer-events: none; opacity: .9 }
+.drag-label { position: fixed; z-index: 5; border-radius: 8px; background: var(--text); color: var(--canvas); padding: 8px 12px; pointer-events: none; font-weight: 600; font-size: 13px; box-shadow: 0 3px 12px #0002 }

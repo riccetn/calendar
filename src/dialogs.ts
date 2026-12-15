@@ -15,7 +15,8 @@ export function show(title:string) {
 
 export function info() {
   show('About this demo')
-  modal.append(el('p','','These fictional events cover 17 weeks around your first visit. Times use your device’s clock.'),
+  modal.append(el('p','','These fictional events cover 17 weeks around your first visit. Times use your device’s time zone and a 24-hour clock.'),
+    el('p','','Drag Personal events to move them, or drag their edges to resize. In Agenda, drag the dotted grip to another day. Tap an event for exact times.'),
     el('p','','Add, edit or delete Personal events in this browser. Clearing site data removes your changes.'),
     el('p','','Google and Outlook are read-only examples. No accounts are connected.'))
 }
@@ -48,6 +49,27 @@ function field(label:string, type:string, value:string) {
   return {wrap,input}
 }
 
+// Native time controls may display AM/PM regardless of the document locale.
+function timeField(label:string, value:string) {
+  const result=field(label,'text',value)
+  const {input}=result
+  input.inputMode='numeric'
+  input.placeholder='HH:MM'
+  input.title='24-hour time, e.g. 16:30'
+  input.pattern='([01][0-9]|2[0-3]):[0-5][0-9]'
+  input.maxLength=5
+  input.oninput=()=>{
+    const digits=input.value.replace(':','')
+    if (/^[0-9]{4}$/.test(digits) && !input.value.includes(':')) {
+      input.value=digits.slice(0,2)+':'+digits.slice(2)
+    }
+  }
+  input.onblur=()=>{
+    input.value=input.value.replace(/^([0-9]):?([0-9]{2})$/, '0$1:$2')
+  }
+  return result
+}
+
 export function editor(d:string, minute:number, save:(item:Item,remove:boolean)=>Promise<void>, item?:Item) {
   show(item?'Edit event':'New event')
   const form=el('form')
@@ -66,8 +88,8 @@ export function editor(d:string, minute:number, save:(item:Item,remove:boolean)=
   const b=item?.end??stamp(d,minute+60)
   const start=field('Start date','date',a.slice(0,10))
   const end=field('End date','date',box.checked?add(b,-1):b.slice(0,10))
-  const from=field('Start time','time',box.checked?'09:00':a.slice(11))
-  const to=field('End time','time',box.checked?'10:00':b.slice(11))
+  const from=timeField('Start time',box.checked?'09:00':clock(a))
+  const to=timeField('End time',box.checked?'10:00':clock(b))
   const dates=el('div','date-fields')
   dates.append(start.wrap,from.wrap,end.wrap,to.wrap)
   for(const f of [start,end,from,to]) f.input.required=true

@@ -24,36 +24,36 @@
 <text x="351" y="128" font-size="18" fill="#17283d" font-weight="700" text-anchor="middle">14</text>
 <path d="M0 157H390" fill="none" stroke="#e1e7ee" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="21" y="190" font-size="19" fill="#17283d" font-weight="700" text-anchor="start">Wednesday, June 10</text>
-<text x="368" y="190" font-size="13" fill="#52677c" font-weight="400" text-anchor="end">EDT</text>
-<text x="20" y="239" font-size="14" fill="#17283d" font-weight="700" text-anchor="start">8:30 AM</text>
-<text x="20" y="261" font-size="13" fill="#52677c" font-weight="400" text-anchor="start">9:30 AM</text>
+<text x="368" y="190" font-size="13" fill="#52677c" font-weight="400" text-anchor="end">W24 · EDT</text>
+<text x="20" y="239" font-size="14" fill="#17283d" font-weight="700" text-anchor="start">08:30</text>
+<text x="20" y="261" font-size="13" fill="#52677c" font-weight="400" text-anchor="start">09:30</text>
 <rect x="103" y="211" width="267" height="76" rx="12" fill="#efeaff" stroke="none"/>
 <text x="118" y="241" font-size="16" fill="#472a9e" font-weight="700" text-anchor="start">Dentist</text>
 <text x="118" y="267" font-size="13" fill="#472a9e" font-weight="400" text-anchor="start">On this device</text>
-<text x="20" y="350" font-size="14" fill="#17283d" font-weight="700" text-anchor="start">11 AM</text>
-<text x="20" y="372" font-size="13" fill="#52677c" font-weight="400" text-anchor="start">12 PM</text>
+<text x="20" y="350" font-size="14" fill="#17283d" font-weight="700" text-anchor="start">11:00</text>
+<text x="20" y="372" font-size="13" fill="#52677c" font-weight="400" text-anchor="start">12:00</text>
 <rect x="103" y="322" width="267" height="76" rx="12" fill="#e3efff" stroke="none"/>
 <text x="118" y="352" font-size="16" fill="#164f93" font-weight="700" text-anchor="start">Team check-in</text>
 <path d="M119 371h9v7h-9z m1.5 0v-2a3 3 0 0 1 6 0v2" fill="none" stroke="#164f93" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="135" y="378" font-size="13" fill="#164f93" font-weight="400" text-anchor="start">Outlook · Read only</text>
-<text x="20" y="442" font-size="14" fill="#17283d" font-weight="700" text-anchor="start">12:30 PM</text>
-<text x="20" y="464" font-size="13" fill="#52677c" font-weight="400" text-anchor="start">1:30 PM</text>
+<text x="20" y="442" font-size="14" fill="#17283d" font-weight="700" text-anchor="start">12:30</text>
+<text x="20" y="464" font-size="13" fill="#52677c" font-weight="400" text-anchor="start">13:30</text>
 <rect x="103" y="414" width="267" height="76" rx="12" fill="#dcf5ee" stroke="none"/>
 <text x="118" y="444" font-size="16" fill="#095542" font-weight="700" text-anchor="start">Lunch with Jo</text>
 <path d="M119 463h9v7h-9z m1.5 0v-2a3 3 0 0 1 6 0v2" fill="none" stroke="#095542" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="135" y="470" font-size="13" fill="#095542" font-weight="400" text-anchor="start">Google · Read only</text>
-<text x="20" y="587" font-size="14" fill="#17283d" font-weight="700" text-anchor="start">9 AM</text>
-<text x="20" y="609" font-size="13" fill="#52677c" font-weight="400" text-anchor="start">10:30 AM</text>
+<text x="20" y="587" font-size="14" fill="#17283d" font-weight="700" text-anchor="start">09:00</text>
+<text x="20" y="609" font-size="13" fill="#52677c" font-weight="400" text-anchor="start">10:30</text>
 <rect x="103" y="559" width="267" height="76" rx="12" fill="#efeaff" stroke="none"/>
 <text x="118" y="589" font-size="16" fill="#472a9e" font-weight="700" text-anchor="start">Writing</text>
 <text x="118" y="615" font-size="13" fill="#472a9e" font-weight="400" text-anchor="start">On this device</text>
-<text x="20" y="678" font-size="14" fill="#17283d" font-weight="700" text-anchor="start">1 PM</text>
-<text x="20" y="700" font-size="13" fill="#52677c" font-weight="400" text-anchor="start">2:30 PM</text>
+<text x="20" y="678" font-size="14" fill="#17283d" font-weight="700" text-anchor="start">13:00</text>
+<text x="20" y="700" font-size="13" fill="#52677c" font-weight="400" text-anchor="start">14:30</text>
 <rect x="103" y="650" width="267" height="76" rx="12" fill="#e3efff" stroke="none"/>
 <text x="118" y="680" font-size="16" fill="#164f93" font-weight="700" text-anchor="start">Workshop</text>
 <path d="M119 699h9v7h-9z m1.5 0v-2a3 3 0 0 1 6 0v2" fill="none" stroke="#164f93" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="135" y="706" font-size="13" fill="#164f93" font-weight="400" text-anchor="start">Outlook · Read only</text>
-<text x="20" y="307" font-size="13" fill="#b62a40" font-weight="700" text-anchor="start">10:30 AM</text>
+<text x="20" y="307" font-size="13" fill="#b62a40" font-weight="700" text-anchor="start">10:30</text>
 <path d="M104 303H370" fill="none" stroke="#b62a40" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 <rect x="100" y="299" width="8" height="8" rx="4" fill="#b62a40" stroke="none"/>
 <text x="21" y="540" font-size="19" fill="#17283d" font-weight="700" text-anchor="start">Thursday, June 11</text>

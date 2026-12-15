@@ -11,6 +11,16 @@ On first use the demo seeds 17 weeks around today. Create, edit or delete Person
 
 The calendar follows your browser’s light or dark preference, including changes while the page is open. Preview the week in [light](docs/week.svg) or [dark](docs/week-dark.svg) and the agenda in [light](docs/agenda.svg) or [dark](docs/agenda-dark.svg).
 
+## Scheduling
+
+The calendar uses Monday-based ISO weeks and a 24-hour clock. The week containing January 4 is week 01. Enter times as `14:30` or `1430`.
+
+- **Week** — Drag a Personal event to another day or time. Drag its top or bottom edge to adjust the start or end in 15-minute steps.
+- **Month and all-day events** — Drag between dates, or drag the left or right edge to change a date.
+- **Agenda** — Drag the dotted grip to another day. Use the top or bottom edge to resize a timed event.
+
+Press Escape to cancel a drag. Click or tap the event to edit exact dates and times. Locked events stay read-only.
+
 ## Run locally
 
 Use Node.js 24 and npm. From the repository root run

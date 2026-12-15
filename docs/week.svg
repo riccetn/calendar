@@ -76,7 +76,7 @@
 <text x="24" y="664" font-size="14" fill="#5c42c7" font-weight="700" text-anchor="start">Manage calendars</text>
 <path d="M22 712H210" fill="none" stroke="#e1e7ee" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
 <rect x="24" y="736" width="9" height="9" rx="5" fill="#147860" stroke="none"/>
-<text x="42" y="745" font-size="14" fill="#52677c" font-weight="400" text-anchor="start">Synced at 10:28 AM</text>
+<text x="42" y="745" font-size="14" fill="#52677c" font-weight="400" text-anchor="start">Synced at 10:28</text>
 <text x="24" y="782" font-size="14" fill="#5c42c7" font-weight="700" text-anchor="start">Sync now</text>
 <text x="262" y="49" font-size="26" fill="#17283d" font-weight="700" text-anchor="start">June 8 – 14, 2026</text>
 <rect x="500" y="21" width="78" height="40" rx="9" fill="white" stroke="#e1e7ee"/>
@@ -110,6 +110,7 @@
 <rect x="1035" y="172" width="278" height="26" rx="6" fill="#dcf5ee" stroke="none"/>
 <path d="M1046 183h9v7h-9z m1.5 0v-2a3 3 0 0 1 6 0v2" fill="none" stroke="#095542" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="1064" y="190" font-size="14" fill="#095542" font-weight="700" text-anchor="start">Lake weekend</text>
+<text x="246" y="112" font-size="12" fill="#52677c" font-weight="700" text-anchor="start">W24</text>
 <text x="246" y="140" font-size="12" fill="#52677c" font-weight="700" text-anchor="start">EDT</text>
 <path d="M305 168V816" fill="none" stroke="#e1e7ee" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M450 168V816" fill="none" stroke="#e1e7ee" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
@@ -120,81 +121,81 @@
 <path d="M1175 201V816" fill="none" stroke="#e1e7ee" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M1320 168V816" fill="none" stroke="#e1e7ee" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M305 210H1320" fill="none" stroke="#e1e7ee" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="291" y="215" font-size="12" fill="#52677c" font-weight="400" text-anchor="end">8 AM</text>
+<text x="291" y="215" font-size="12" fill="#52677c" font-weight="400" text-anchor="end">08:00</text>
 <path d="M305 290H1320" fill="none" stroke="#e1e7ee" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="291" y="295" font-size="12" fill="#52677c" font-weight="400" text-anchor="end">9 AM</text>
+<text x="291" y="295" font-size="12" fill="#52677c" font-weight="400" text-anchor="end">09:00</text>
 <path d="M305 370H1320" fill="none" stroke="#e1e7ee" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="291" y="375" font-size="12" fill="#52677c" font-weight="400" text-anchor="end">10 AM</text>
+<text x="291" y="375" font-size="12" fill="#52677c" font-weight="400" text-anchor="end">10:00</text>
 <path d="M305 450H1320" fill="none" stroke="#e1e7ee" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="291" y="455" font-size="12" fill="#52677c" font-weight="400" text-anchor="end">11 AM</text>
+<text x="291" y="455" font-size="12" fill="#52677c" font-weight="400" text-anchor="end">11:00</text>
 <path d="M305 530H1320" fill="none" stroke="#e1e7ee" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="291" y="535" font-size="12" fill="#52677c" font-weight="400" text-anchor="end">12 PM</text>
+<text x="291" y="535" font-size="12" fill="#52677c" font-weight="400" text-anchor="end">12:00</text>
 <path d="M305 610H1320" fill="none" stroke="#e1e7ee" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="291" y="615" font-size="12" fill="#52677c" font-weight="400" text-anchor="end">1 PM</text>
+<text x="291" y="615" font-size="12" fill="#52677c" font-weight="400" text-anchor="end">13:00</text>
 <path d="M305 690H1320" fill="none" stroke="#e1e7ee" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="291" y="695" font-size="12" fill="#52677c" font-weight="400" text-anchor="end">2 PM</text>
+<text x="291" y="695" font-size="12" fill="#52677c" font-weight="400" text-anchor="end">14:00</text>
 <path d="M305 770H1320" fill="none" stroke="#e1e7ee" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="291" y="775" font-size="12" fill="#52677c" font-weight="400" text-anchor="end">3 PM</text>
+<text x="291" y="775" font-size="12" fill="#52677c" font-weight="400" text-anchor="end">15:00</text>
 <rect x="310" y="292" width="135" height="75" rx="7" fill="#e3efff" stroke="none"/>
 <rect x="310" y="297" width="3" height="65" rx="2" fill="#2c6ec3" stroke="none"/>
 <text x="320" y="312" font-size="14" fill="#164f93" font-weight="700" text-anchor="start">Planning</text>
-<text x="320" y="332" font-size="12" fill="#164f93" font-weight="400" text-anchor="start">9 – 10 AM</text>
+<text x="320" y="332" font-size="12" fill="#164f93" font-weight="400" text-anchor="start">09:00 – 10:00</text>
 <path d="M423 325h9v7h-9z m1.5 0v-2a3 3 0 0 1 6 0v2" fill="none" stroke="#164f93" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 <rect x="310" y="532" width="135" height="75" rx="7" fill="#efeaff" stroke="none"/>
 <rect x="310" y="537" width="3" height="65" rx="2" fill="#5c42c7" stroke="none"/>
 <text x="320" y="552" font-size="14" fill="#472a9e" font-weight="700" text-anchor="start">Swim</text>
-<text x="320" y="572" font-size="12" fill="#472a9e" font-weight="400" text-anchor="start">12 – 1 PM</text>
+<text x="320" y="572" font-size="12" fill="#472a9e" font-weight="400" text-anchor="start">12:00 – 13:00</text>
 <rect x="455" y="372" width="135" height="115.0" rx="7" fill="#e3efff" stroke="none"/>
 <rect x="455" y="377" width="3" height="105.0" rx="2" fill="#2c6ec3" stroke="none"/>
 <text x="465" y="392" font-size="14" fill="#164f93" font-weight="700" text-anchor="start">Design review</text>
-<text x="465" y="412" font-size="12" fill="#164f93" font-weight="400" text-anchor="start">10 – 11:30 AM</text>
+<text x="465" y="412" font-size="12" fill="#164f93" font-weight="400" text-anchor="start">10:00 – 11:30</text>
 <path d="M568 405h9v7h-9z m1.5 0v-2a3 3 0 0 1 6 0v2" fill="none" stroke="#164f93" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 <rect x="455" y="692" width="135" height="75" rx="7" fill="#e3efff" stroke="none"/>
 <rect x="455" y="697" width="3" height="65" rx="2" fill="#2c6ec3" stroke="none"/>
 <text x="465" y="712" font-size="14" fill="#164f93" font-weight="700" text-anchor="start">Client call</text>
-<text x="465" y="732" font-size="12" fill="#164f93" font-weight="400" text-anchor="start">2 – 3 PM</text>
+<text x="465" y="732" font-size="12" fill="#164f93" font-weight="400" text-anchor="start">14:00 – 15:00</text>
 <path d="M568 725h9v7h-9z m1.5 0v-2a3 3 0 0 1 6 0v2" fill="none" stroke="#164f93" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 <rect x="600" y="252.0" width="135" height="75" rx="7" fill="#efeaff" stroke="none"/>
 <rect x="600" y="257.0" width="3" height="65" rx="2" fill="#5c42c7" stroke="none"/>
 <text x="610" y="272.0" font-size="14" fill="#472a9e" font-weight="700" text-anchor="start">Dentist</text>
-<text x="610" y="292.0" font-size="12" fill="#472a9e" font-weight="400" text-anchor="start">8:30 – 9:30 AM</text>
+<text x="610" y="292.0" font-size="12" fill="#472a9e" font-weight="400" text-anchor="start">08:30 – 09:30</text>
 <rect x="600" y="452" width="135" height="75" rx="7" fill="#e3efff" stroke="none"/>
 <rect x="600" y="457" width="3" height="65" rx="2" fill="#2c6ec3" stroke="none"/>
 <text x="610" y="472" font-size="14" fill="#164f93" font-weight="700" text-anchor="start">Team check-in</text>
-<text x="610" y="492" font-size="12" fill="#164f93" font-weight="400" text-anchor="start">11 AM – 12 PM</text>
+<text x="610" y="492" font-size="12" fill="#164f93" font-weight="400" text-anchor="start">11:00 – 12:00</text>
 <path d="M713 485h9v7h-9z m1.5 0v-2a3 3 0 0 1 6 0v2" fill="none" stroke="#164f93" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 <rect x="600" y="572.0" width="135" height="75" rx="7" fill="#dcf5ee" stroke="none"/>
 <rect x="600" y="577.0" width="3" height="65" rx="2" fill="#147860" stroke="none"/>
 <text x="610" y="592.0" font-size="14" fill="#095542" font-weight="700" text-anchor="start">Lunch with Jo</text>
-<text x="610" y="612.0" font-size="12" fill="#095542" font-weight="400" text-anchor="start">12:30 – 1:30 PM</text>
+<text x="610" y="612.0" font-size="12" fill="#095542" font-weight="400" text-anchor="start">12:30 – 13:30</text>
 <path d="M713 605.0h9v7h-9z m1.5 0v-2a3 3 0 0 1 6 0v2" fill="none" stroke="#095542" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 <rect x="745" y="292" width="135" height="115.0" rx="7" fill="#efeaff" stroke="none"/>
 <rect x="745" y="297" width="3" height="105.0" rx="2" fill="#5c42c7" stroke="none"/>
 <text x="755" y="312" font-size="14" fill="#472a9e" font-weight="700" text-anchor="start">Writing</text>
-<text x="755" y="332" font-size="12" fill="#472a9e" font-weight="400" text-anchor="start">9 – 10:30 AM</text>
+<text x="755" y="332" font-size="12" fill="#472a9e" font-weight="400" text-anchor="start">09:00 – 10:30</text>
 <rect x="745" y="612" width="135" height="115.0" rx="7" fill="#e3efff" stroke="none"/>
 <rect x="745" y="617" width="3" height="105.0" rx="2" fill="#2c6ec3" stroke="none"/>
 <text x="755" y="632" font-size="14" fill="#164f93" font-weight="700" text-anchor="start">Workshop</text>
-<text x="755" y="652" font-size="12" fill="#164f93" font-weight="400" text-anchor="start">1 – 2:30 PM</text>
+<text x="755" y="652" font-size="12" fill="#164f93" font-weight="400" text-anchor="start">13:00 – 14:30</text>
 <path d="M858 645h9v7h-9z m1.5 0v-2a3 3 0 0 1 6 0v2" fill="none" stroke="#164f93" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 <rect x="890" y="372" width="135" height="75" rx="7" fill="#e3efff" stroke="none"/>
 <rect x="890" y="377" width="3" height="65" rx="2" fill="#2c6ec3" stroke="none"/>
 <text x="900" y="392" font-size="14" fill="#164f93" font-weight="700" text-anchor="start">Demo</text>
-<text x="900" y="412" font-size="12" fill="#164f93" font-weight="400" text-anchor="start">10 – 11 AM</text>
+<text x="900" y="412" font-size="12" fill="#164f93" font-weight="400" text-anchor="start">10:00 – 11:00</text>
 <path d="M1003 405h9v7h-9z m1.5 0v-2a3 3 0 0 1 6 0v2" fill="none" stroke="#164f93" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 <rect x="890" y="652.0" width="135" height="75" rx="7" fill="#efeaff" stroke="none"/>
 <rect x="890" y="657.0" width="3" height="65" rx="2" fill="#5c42c7" stroke="none"/>
 <text x="900" y="672.0" font-size="14" fill="#472a9e" font-weight="700" text-anchor="start">Pack bags</text>
-<text x="900" y="692.0" font-size="12" fill="#472a9e" font-weight="400" text-anchor="start">1:30 – 2:30 PM</text>
+<text x="900" y="692.0" font-size="12" fill="#472a9e" font-weight="400" text-anchor="start">13:30 – 14:30</text>
 <rect x="1035" y="292" width="135" height="75" rx="7" fill="#dcf5ee" stroke="none"/>
 <rect x="1035" y="297" width="3" height="65" rx="2" fill="#147860" stroke="none"/>
 <text x="1045" y="312" font-size="14" fill="#095542" font-weight="700" text-anchor="start">Meet at station</text>
-<text x="1045" y="332" font-size="12" fill="#095542" font-weight="400" text-anchor="start">9 – 10 AM</text>
+<text x="1045" y="332" font-size="12" fill="#095542" font-weight="400" text-anchor="start">09:00 – 10:00</text>
 <path d="M1148 325h9v7h-9z m1.5 0v-2a3 3 0 0 1 6 0v2" fill="none" stroke="#095542" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 <rect x="1180" y="452" width="135" height="115.0" rx="7" fill="#dcf5ee" stroke="none"/>
 <rect x="1180" y="457" width="3" height="105.0" rx="2" fill="#147860" stroke="none"/>
 <text x="1190" y="472" font-size="14" fill="#095542" font-weight="700" text-anchor="start">Brunch</text>
-<text x="1190" y="492" font-size="12" fill="#095542" font-weight="400" text-anchor="start">11 – 12:30 PM</text>
+<text x="1190" y="492" font-size="12" fill="#095542" font-weight="400" text-anchor="start">11:00 – 12:30</text>
 <path d="M1293 485h9v7h-9z m1.5 0v-2a3 3 0 0 1 6 0v2" fill="none" stroke="#095542" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M595 410H740" fill="none" stroke="#b62a40" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 <rect x="590" y="405" width="10" height="10" rx="5" fill="#b62a40" stroke="none"/>

@@ -12,7 +12,7 @@ Serve static HTML, CSS and JavaScript over HTTPS. The only required development 
 | Appearance | [CSS custom properties](theme.css) with `prefers-color-scheme` and `color-scheme` for native controls |
 | State | A typed object per tab for view, focus date and filters. Plain functions handle navigation and invalidate affected views. |
 | Storage | `indexedDB.open`, native transactions, `IDBKeyRange` and cursors. Generate local keys with `crypto.randomUUID()`. |
-| Time | Native `Temporal` for named-zone arithmetic, `Intl.DateTimeFormat` for localized labels and `Intl.Locale` for week conventions |
+| Time | Native `Temporal` for named-zone arithmetic, `Intl.DateTimeFormat` for localized dates, ISO week numbers and a 24-hour clock |
 | Sync | `fetch`, `URL`, `URLSearchParams` and `AbortController` for read-only calendar requests |
 | Offline and tabs | Service Worker, Cache Storage, `BroadcastChannel`, Page Visibility and optional Web Locks |
 | Backup | `Blob`, a temporary object URL with a download link, and a file input with `File.text()` for restore |
@@ -90,7 +90,7 @@ Open `calendar` on a stable origin. Use array keys for compound identity to avoi
 | `accounts` | `id` (UUID) | Unique `[provider, subject]`, local label, connection status |
 | `calendars` | `id` (UUID) | Unique `[accountId, remoteId]`, index on `accountId`, label, visibility, color, generation, coverage, last success, last error code |
 | `imports` | `[calendarId, occurrenceId]` | Imported record, indexes on `calendarId`, `[calendarId, span.endMs]` and `[calendarId, span.until]` |
-| `preferences` | `key` | View, display zone, local visibility and color, first day of week |
+| `preferences` | `key` | View, display zone, local visibility and color |
 
 Store calendar color choices as palette names such as `purple`, `green` and `blue`. CSS resolves their current shades. The active theme comes from the browser and needs no stored setting.
 
@@ -108,7 +108,7 @@ This finds events that started before the view. A query may scan many future row
 
 ### Time rules
 
-Feature-detect native `Temporal` at startup. Where unavailable, keep the calendar usable in UTC with `Date.UTC`, UTC getters and `Intl` formatting. Label the fallback, keep date-only events unchanged and disable named-zone editing until supported. Preserve saved zone preferences. Mark imports that need unavailable zone conversion incomplete. Offer a manual week start if the browser lacks `Intl.Locale.prototype.getWeekInfo`.
+Feature-detect native `Temporal` at startup. Where unavailable, keep the calendar usable in UTC with `Date.UTC`, UTC getters and `Intl` formatting. Label the fallback, keep date-only events unchanged and disable named-zone editing until supported. Preserve saved zone preferences. Mark imports that need unavailable zone conversion incomplete. Compute the ISO week-year from the Thursday of each Monday-based week.
 
 Resolve wall times in an IANA zone. Ask which offset to use for repeated times and reject nonexistent local times with a valid alternative. Store instants plus the source zone when known, using UTC if only an instant is available. Changing the display zone preserves instants. Add calendar days to obtain day boundaries, since a day can have 23 or 25 hours. Distinguish repeated hours in the grid by offset and mark skipped hours unavailable.
 

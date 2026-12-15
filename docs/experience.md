@@ -17,7 +17,7 @@ Use dark navy surfaces and pale text in dark mode. Keep Personal purple, Google 
   <img src="week.svg" alt="Desktop week view showing three calendars, a source key, a current-time marker and a sync control">
 </picture>
 
-**Navigation.** Open at today in the browser's time zone. Previous and Next move one visible period. Today returns to the current date and scrolls the time grid to the current hour. The mini month highlights the displayed week. Switching between Week, Month and Agenda preserves the focused date. Use the locale's first day of week and hour format.
+**Navigation.** Open at today in the browser's time zone. Previous and Next move one visible period. Today returns to the current date. The mini month highlights the displayed week. Switching between Week, Month and Agenda preserves the focused date. Show ISO week numbers in each view and the mini month. Weeks start on Monday. Use a 24-hour clock throughout, including event forms.
 
 **Reading a week.** Use CSS Grid for the seven day columns and sticky weekday headings. Keep the all-day lane visible as hours scroll. Mark the current time on today's column only. Clip multi-day items at week edges with continuation indicators. Lay overlapping timed events in adjacent lanes, sorted by start and then duration. If labels no longer fit, offer a count that opens the complete day agenda. Keep short events operable without obscuring their neighbors.
 
@@ -35,6 +35,8 @@ Use dark navy surfaces and pale text in dark mode. Keep Personal purple, Google 
 Below 720 CSS pixels, default to Agenda. Use a date strip, a chronological list grouped by day and a bottom bar for Calendars, view selection and New event. Selecting a date scrolls to its heading. Offer previous and next weeks through the date picker as well as swipe. Month uses a compact day count and opens the agenda on selection. Show details and forms in a full-height sheet. At intermediate widths, collapse the sidebar into the Calendars drawer before compressing the time grid.
 
 ## Create and change events
+
+Drag the body of a Personal event in Week to move it. Drag the top or bottom edge to change a timed event in 15-minute steps. Month cards and all-day bars use left and right handles for changing dates. In Agenda, use the dotted grip to move between dates. Show the proposed interval while dragging. Commit on a valid drop and leave the original intact on Escape, cancellation or an invalid drop. The editor provides an equivalent keyboard path.
 
 1. **Start locally.** On first launch, show an empty Personal calendar with “Add your first event” and “Connect a calendar”. Sign-in is optional. Explain storage on this browser before the first save.
 2. **Choose a time.** Select an empty slot or New event. Default to the selected slot or the next half hour on the focused date, with a one-hour duration. Show the destination as **Personal · On this device**. Offer title, start, end, time zone, all-day switch, optional location and notes.

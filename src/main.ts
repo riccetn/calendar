@@ -1,7 +1,7 @@
 import { add, calendars, changeMonth, date, first, format, fullDay, monday, range, samples, today } from './model.js'
 import type { Item, Source, View } from './model.js'
 import { button, el, get, icon, iconButton } from './dom.js'
-import { agenda, month, updateMarker, week } from './views.js'
+import { agenda, month, updateMarker, week, weekNumber } from './views.js'
 import { details, editor, info, modal, show } from './dialogs.js'
 import { openStore, readAll, writePersonal } from './store.js'
 
@@ -38,9 +38,11 @@ function renderMini() {
     iconButton('prev','Previous month',()=>shift(-1)),iconButton('next','Next month',()=>shift(1)))
   const grid=el('div','mini-grid')
   const days=range(monday(first(miniKey)),42)
+  grid.append(el('span','week-column','Wk'))
   for(const d of days.slice(0,7)) grid.append(el('span','',format(d,{weekday:'narrow'})))
   if(days[35]>=first(changeMonth(miniKey,1))) days.length=35
   for (const [i,d] of days.entries()) {
+    if (i%7===0) grid.append(weekNumber(d))
     const b=button(String(date(d).getDate()),'',()=>{
       drawer.close()
       navigate(d,view==='month'?'agenda':view)
@@ -131,11 +133,23 @@ function newEvent(d=key, minute?:number, item?:Item) {
 const actions={
   pick:(d:string)=>navigate(d,'agenda'),
   create:newEvent,
-  open:(item:Item)=>item.source==='personal'?newEvent(item.start.slice(0,10),undefined,item):details(item)
+  open:(item:Item)=>item.source==='personal'?newEvent(item.start.slice(0,10),undefined,item):details(item),
+  async drop(value:Item) {
+    if (!db || value.source!=='personal') return notify('This event is read only.')
+    try {
+      await writePersonal(db,value)
+      items=await readAll(db)
+      render(true)
+      notify('Event updated')
+    } catch {
+      notify('Unable to save the change. Check site storage.')
+    }
+  }
 }
 const views={week,month,agenda}
 
 function render(keepScroll=false) {
+  const left=content.scrollLeft
   const old=content.querySelector('.hours, .agenda-list')?.scrollTop
   const visible=items.filter(e=>!hidden.has(e.source))
   get('period').textContent=period()
@@ -148,7 +162,8 @@ function render(keepScroll=false) {
   const hours=content.querySelector<HTMLElement>('.hours')
   if(hours) {
     hours.scrollTop=keepScroll && old!==undefined ? old : hours.firstElementChild!.clientHeight*7.75/24
-    if(mobile.matches) {
+    if(keepScroll) content.scrollLeft=left
+    else if(mobile.matches) {
       const col=hours.querySelector<HTMLElement>('.day-column.today')
       if(col) col.scrollIntoView({inline:'center',block:'nearest'})
     }
