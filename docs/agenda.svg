@@ -54,8 +54,8 @@
 <path d="M119 699h9v7h-9z m1.5 0v-2a3 3 0 0 1 6 0v2" fill="none" stroke="#164f93" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="135" y="706" font-size="13" fill="#164f93" font-weight="400" text-anchor="start">Outlook · Read only</text>
 <text x="20" y="307" font-size="13" fill="#b62a40" font-weight="700" text-anchor="start">10:30 AM</text>
-<path d="M104 303H370" fill="none" stroke="#d83a4d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="100" y="299" width="8" height="8" rx="4" fill="#d83a4d" stroke="none"/>
+<path d="M104 303H370" fill="none" stroke="#b62a40" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="100" y="299" width="8" height="8" rx="4" fill="#b62a40" stroke="none"/>
 <text x="21" y="540" font-size="19" fill="#17283d" font-weight="700" text-anchor="start">Thursday, June 11</text>
 <path d="M0 744H390" fill="none" stroke="#e1e7ee" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="20" y="782" font-size="15" fill="#5c42c7" font-weight="700" text-anchor="start">Calendars</text>

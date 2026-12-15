@@ -19,6 +19,9 @@ Use a fixed clock for date tests. Run pure mapping and overlap tests in TypeScri
 | Exercise | Required result |
 | --- | --- |
 | Serve the compiled modules and static assets with all third-party requests blocked | Personal, navigation, editing and offline reload work. No authentication library loads before its provider is chosen. |
+| Load with light, dark and unspecified preferences, including an offline reload | The first paint and native controls follow the browser. The fallback is light. |
+| Change light to dark and back with a draft open | Colors update immediately. Focus, selection, draft, scroll and calendar colors persist. No database write, reload or sync is triggered. |
+| Verify both themes and browser forced colors | Normal text reaches 4.5:1 contrast, large text and essential non-text indicators reach 3:1. Locks, labels, focus and current date remain distinguishable. |
 | Render a title containing `<img src=x>` in Agenda and details | The literal title appears. No image node or extra request is created. |
 | Refresh the focused row, remove it, then switch views repeatedly | Focus follows the row or returns to its date heading. Each click opens one dialog. |
 | Finish a slow Week query after switching to Month during a refresh | Month remains visible. Any open draft keeps its values. |
@@ -51,6 +54,6 @@ Run this once for Google, once for Outlook.com and once for a Microsoft 365 work
 
 ## Usability and performance
 
-Complete creation, filtering, reconnect and disconnect by keyboard and screen reader. Test at 320 px, 390 px, tablet width and desktop, including 200% zoom. Compare with the [desktop](week.svg) and [mobile](agenda.svg) examples. Confirm readable focus, source labels, accessible overflow and no false empty states.
+Complete creation, filtering, reconnect and disconnect by keyboard and screen reader. Test at 320 px, 390 px, tablet width and desktop, including 200% zoom. Compare the desktop [light](week.svg) and [dark](week-dark.svg) views and the mobile [light](agenda.svg) and [dark](agenda-dark.svg) views. Confirm readable focus, source labels, accessible overflow and no false empty states.
 
 As an initial target, measure 50 warm week changes with 10,000 imported occurrences across multiple calendars and 1,000 local events on a representative midrange phone. Aim for the 95th percentile below 200 ms from input to painted events. Record the device, browser, scan counts, peak refresh memory and time to commit. Use the measurements to decide whether to add a day index or stage larger snapshots in IndexedDB.

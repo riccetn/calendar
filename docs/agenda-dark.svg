@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="808" viewBox="0 0 390 808" role="img" aria-labelledby="title">
+<title id="title">Dark theme — Mobile agenda showing source labels, time, and read-only state for each event</title>
+<g font-family="Arial, Liberation Sans, sans-serif">
+<rect x="0" y="0" width="390" height="808" rx="0" fill="#10151f" stroke="none"/>
+<rect x="20" y="21" width="32" height="32" rx="9" fill="#bba8ff" stroke="none"/>
+<path d="M29 29v4m14 -4v4m-16 3h18m-15 5h4m4 0h3" fill="none" stroke="#161329" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="64" y="45" font-size="21" fill="#f1f5fb" font-weight="700" text-anchor="start">June 2026</text>
+<rect x="279" y="18" width="92" height="38" rx="9" fill="#10151f" stroke="#324054"/>
+<text x="325" y="42" font-size="14" fill="#f1f5fb" font-weight="700" text-anchor="middle">Today</text>
+<text x="39" y="92" font-size="12" fill="#b1c0d3" font-weight="700" text-anchor="middle">M</text>
+<text x="39" y="128" font-size="18" fill="#f1f5fb" font-weight="700" text-anchor="middle">8</text>
+<text x="91" y="92" font-size="12" fill="#b1c0d3" font-weight="700" text-anchor="middle">T</text>
+<text x="91" y="128" font-size="18" fill="#f1f5fb" font-weight="700" text-anchor="middle">9</text>
+<text x="143" y="92" font-size="12" fill="#b1c0d3" font-weight="700" text-anchor="middle">W</text>
+<rect x="124" y="102" width="38" height="38" rx="19" fill="#bba8ff" stroke="none"/>
+<text x="143" y="128" font-size="18" fill="#161329" font-weight="700" text-anchor="middle">10</text>
+<text x="195" y="92" font-size="12" fill="#b1c0d3" font-weight="700" text-anchor="middle">T</text>
+<text x="195" y="128" font-size="18" fill="#f1f5fb" font-weight="700" text-anchor="middle">11</text>
+<text x="247" y="92" font-size="12" fill="#b1c0d3" font-weight="700" text-anchor="middle">F</text>
+<text x="247" y="128" font-size="18" fill="#f1f5fb" font-weight="700" text-anchor="middle">12</text>
+<text x="299" y="92" font-size="12" fill="#b1c0d3" font-weight="700" text-anchor="middle">S</text>
+<text x="299" y="128" font-size="18" fill="#f1f5fb" font-weight="700" text-anchor="middle">13</text>
+<text x="351" y="92" font-size="12" fill="#b1c0d3" font-weight="700" text-anchor="middle">S</text>
+<text x="351" y="128" font-size="18" fill="#f1f5fb" font-weight="700" text-anchor="middle">14</text>
+<path d="M0 157H390" fill="none" stroke="#324054" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="21" y="190" font-size="19" fill="#f1f5fb" font-weight="700" text-anchor="start">Wednesday, June 10</text>
+<text x="368" y="190" font-size="13" fill="#b1c0d3" font-weight="400" text-anchor="end">EDT</text>
+<text x="20" y="239" font-size="14" fill="#f1f5fb" font-weight="700" text-anchor="start">8:30 AM</text>
+<text x="20" y="261" font-size="13" fill="#b1c0d3" font-weight="400" text-anchor="start">9:30 AM</text>
+<rect x="103" y="211" width="267" height="76" rx="12" fill="#342955" stroke="none"/>
+<text x="118" y="241" font-size="16" fill="#e3d8ff" font-weight="700" text-anchor="start">Dentist</text>
+<text x="118" y="267" font-size="13" fill="#e3d8ff" font-weight="400" text-anchor="start">On this device</text>
+<text x="20" y="350" font-size="14" fill="#f1f5fb" font-weight="700" text-anchor="start">11 AM</text>
+<text x="20" y="372" font-size="13" fill="#b1c0d3" font-weight="400" text-anchor="start">12 PM</text>
+<rect x="103" y="322" width="267" height="76" rx="12" fill="#1b3555" stroke="none"/>
+<text x="118" y="352" font-size="16" fill="#c4e1ff" font-weight="700" text-anchor="start">Team check-in</text>
+<path d="M119 371h9v7h-9z m1.5 0v-2a3 3 0 0 1 6 0v2" fill="none" stroke="#c4e1ff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="135" y="378" font-size="13" fill="#c4e1ff" font-weight="400" text-anchor="start">Outlook · Read only</text>
+<text x="20" y="442" font-size="14" fill="#f1f5fb" font-weight="700" text-anchor="start">12:30 PM</text>
+<text x="20" y="464" font-size="13" fill="#b1c0d3" font-weight="400" text-anchor="start">1:30 PM</text>
+<rect x="103" y="414" width="267" height="76" rx="12" fill="#133b36" stroke="none"/>
+<text x="118" y="444" font-size="16" fill="#b0f4dc" font-weight="700" text-anchor="start">Lunch with Jo</text>
+<path d="M119 463h9v7h-9z m1.5 0v-2a3 3 0 0 1 6 0v2" fill="none" stroke="#b0f4dc" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="135" y="470" font-size="13" fill="#b0f4dc" font-weight="400" text-anchor="start">Google · Read only</text>
+<text x="20" y="587" font-size="14" fill="#f1f5fb" font-weight="700" text-anchor="start">9 AM</text>
+<text x="20" y="609" font-size="13" fill="#b1c0d3" font-weight="400" text-anchor="start">10:30 AM</text>
+<rect x="103" y="559" width="267" height="76" rx="12" fill="#342955" stroke="none"/>
+<text x="118" y="589" font-size="16" fill="#e3d8ff" font-weight="700" text-anchor="start">Writing</text>
+<text x="118" y="615" font-size="13" fill="#e3d8ff" font-weight="400" text-anchor="start">On this device</text>
+<text x="20" y="678" font-size="14" fill="#f1f5fb" font-weight="700" text-anchor="start">1 PM</text>
+<text x="20" y="700" font-size="13" fill="#b1c0d3" font-weight="400" text-anchor="start">2:30 PM</text>
+<rect x="103" y="650" width="267" height="76" rx="12" fill="#1b3555" stroke="none"/>
+<text x="118" y="680" font-size="16" fill="#c4e1ff" font-weight="700" text-anchor="start">Workshop</text>
+<path d="M119 699h9v7h-9z m1.5 0v-2a3 3 0 0 1 6 0v2" fill="none" stroke="#c4e1ff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="135" y="706" font-size="13" fill="#c4e1ff" font-weight="400" text-anchor="start">Outlook · Read only</text>
+<text x="20" y="307" font-size="13" fill="#ff8296" font-weight="700" text-anchor="start">10:30 AM</text>
+<path d="M104 303H370" fill="none" stroke="#ff8296" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="100" y="299" width="8" height="8" rx="4" fill="#ff8296" stroke="none"/>
+<text x="21" y="540" font-size="19" fill="#f1f5fb" font-weight="700" text-anchor="start">Thursday, June 11</text>
+<path d="M0 744H390" fill="none" stroke="#324054" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="20" y="782" font-size="15" fill="#bba8ff" font-weight="700" text-anchor="start">Calendars</text>
+<text x="123" y="782" font-size="15" fill="#f1f5fb" font-weight="700" text-anchor="start">Agenda ▾</text>
+<rect x="235" y="755" width="135" height="44" rx="10" fill="#bba8ff" stroke="none"/>
+<path d="M258 770v14m-7 -7h14" fill="none" stroke="#161329" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="276" y="782" font-size="15" fill="#161329" font-weight="700" text-anchor="start">New event</text>
+</g>
+</svg>

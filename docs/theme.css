@@ -1,0 +1,105 @@
+/* Load in the document head, before the calendar's layout styles. */
+:root {
+  color-scheme: light;
+  --canvas: #ffffff;
+  --panel: #f7f9fc;
+  --toolbar: #f1f4f8;
+  --grid: #e1e7ee;
+  --control-edge: #52677c;
+  --text: #17283d;
+  --muted: #52677c;
+  --accent: #5c42c7;
+  --on-accent: #ffffff;
+  --selection: #e8e4fa;
+  --today: #faf9ff;
+  --weekend: #fbfcfe;
+  --now: #b62a40;
+  --purple-fill: #efeaff;
+  --purple-ink: #472a9e;
+  --purple-edge: #5c42c7;
+  --green-fill: #dcf5ee;
+  --green-ink: #095542;
+  --green-edge: #147860;
+  --blue-fill: #e3efff;
+  --blue-ink: #164f93;
+  --blue-edge: #2c6ec3;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --canvas: #10151f;
+    --panel: #171e2b;
+    --toolbar: #222c3d;
+    --grid: #324054;
+    --control-edge: #889bb3;
+    --text: #f1f5fb;
+    --muted: #b1c0d3;
+    --accent: #bba8ff;
+    --on-accent: #161329;
+    --selection: #393159;
+    --today: #1d1b32;
+    --weekend: #141b27;
+    --now: #ff8296;
+    --purple-fill: #342955;
+    --purple-ink: #e3d8ff;
+    --purple-edge: #bba8ff;
+    --green-fill: #133b36;
+    --green-ink: #b0f4dc;
+    --green-edge: #58d5ae;
+    --blue-fill: #1b3555;
+    --blue-ink: #c4e1ff;
+    --blue-edge: #7ab8ff;
+  }
+}
+
+:root, body, dialog {
+  background-color: var(--canvas);
+  color: var(--text);
+  accent-color: var(--accent);
+}
+
+aside { background-color: var(--panel); }
+.toolbar { background-color: var(--toolbar); }
+.calendar-cell { border-color: var(--grid); }
+.weekend { background-color: var(--weekend); }
+.today { background-color: var(--today); }
+.selected-range { background-color: var(--selection); }
+.secondary { color: var(--muted); }
+a { color: var(--accent); }
+.now { color: var(--now); border-color: currentColor; }
+button, input, select, textarea { border-color: var(--control-edge); }
+
+.primary, [aria-current="date"] {
+  background-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.event {
+  background-color: var(--purple-fill);
+  color: var(--purple-ink);
+  border-inline-start: 3px solid var(--purple-edge);
+}
+
+.event[data-color="green"] {
+  background-color: var(--green-fill);
+  color: var(--green-ink);
+  border-inline-start-color: var(--green-edge);
+}
+
+.event[data-color="blue"] {
+  background-color: var(--blue-fill);
+  color: var(--blue-ink);
+  border-inline-start-color: var(--blue-edge);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+@media (forced-colors: active) {
+  :focus-visible { outline-color: Highlight; }
+  .event { border: 1px solid ButtonText; }
+  [aria-current="date"] { border: 2px solid Highlight; }
+}

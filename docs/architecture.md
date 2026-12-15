@@ -9,6 +9,7 @@ Serve static HTML, CSS and JavaScript over HTTPS. The only required development 
 | Responsibility | Implementation |
 | --- | --- |
 | Views | Semantic HTML, [direct DOM updates](rendering.md), CSS Grid and media queries |
+| Appearance | [CSS custom properties](theme.css) with `prefers-color-scheme` and `color-scheme` for native controls |
 | State | A typed object per tab for view, focus date and filters. Plain functions handle navigation and invalidate affected views. |
 | Storage | `indexedDB.open`, native transactions, `IDBKeyRange` and cursors. Generate local keys with `crypto.randomUUID()`. |
 | Time | Native `Temporal` for named-zone arithmetic, `Intl.DateTimeFormat` for localized labels and `Intl.Locale` for week conventions |
@@ -90,6 +91,8 @@ Open `calendar` on a stable origin. Use array keys for compound identity to avoi
 | `calendars` | `id` (UUID) | Unique `[accountId, remoteId]`, index on `accountId`, label, visibility, color, generation, coverage, last success, last error code |
 | `imports` | `[calendarId, occurrenceId]` | Imported record, indexes on `calendarId`, `[calendarId, span.endMs]` and `[calendarId, span.until]` |
 | `preferences` | `key` | View, display zone, local visibility and color, first day of week |
+
+Store calendar color choices as palette names such as `purple`, `green` and `blue`. CSS resolves their current shades. The active theme comes from the browser and needs no stored setting.
 
 Only selected remote calendars have rows. The Personal calendar exists independently of accounts. Store coverage as a `WindowDates` value plus its resolved instant bounds. Missing success or coverage means the calendar has never completed a refresh. Never persist credentials, page URLs or provider response bodies.
 

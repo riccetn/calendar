@@ -4,6 +4,19 @@
 
 Use one HTML document. Keep the toolbar, sidebar, main view container, status region and editor in the document for the life of the tab. Each view is a TypeScript function that updates a specific element. The DOM holds focus, scroll position and unsaved form input. IndexedDB holds committed events.
 
+## Browser-selected theme
+
+Put the color scheme declaration early in the document head, before styles and scripts. Copy the [theme stylesheet](theme.css) to the same origin as the app and include it in the offline asset cache.
+
+```html
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="./assets/theme.css">
+```
+
+The stylesheet defines light defaults and replaces the palette under `@media (prefers-color-scheme: dark)`. The root `color-scheme` keeps native inputs, scrollbars and form controls consistent with the chosen palette. CSS handles live changes without a JavaScript listener, DOM updates or database writes.
+
+Give each event button the `event` class and set `data-color` to its calendar's palette name. Use purple as the fallback. Use `currentColor` for lock icons and the current-time line. Mark today's date button with `aria-current="date"` and style focus independently with `:focus-visible`. Allow forced colors to take precedence.
+
 ## Page structure
 
 | Region | HTML and CSS | Update behavior |
@@ -20,7 +33,7 @@ Use media queries to collapse the sidebar and adjust spacing. Use `matchMedia` t
 
 ## Example — one day in Agenda
 
-The caller supplies sorted [entries](architecture.md) and a label function that includes the time, title, source and read-only state. Treat all account names, titles, notes and locations as untrusted text.
+This example uses default provider colors. In the full view, apply any saved calendar color instead. The caller supplies sorted [entries](architecture.md) and a label function that includes the time, title, source and read-only state. Treat all account names, titles, notes and locations as untrusted text.
 
 ```ts
 function eventKey(entry: Entry): string {
@@ -46,6 +59,8 @@ function renderDay(
     const row = document.createElement("li")
     const button = document.createElement("button")
     button.type = "button"
+    button.className = "event"
+    button.dataset.color = { local: "purple", google: "green", outlook: "blue" }[entry.source]
     button.dataset.key = eventKey(entry)
     button.textContent = label(entry)
     if (button.dataset.key === focusedKey) restore = button

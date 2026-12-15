@@ -4,7 +4,12 @@ A design for a TypeScript calendar that lets you plan around work and personal c
 
 The core calendar has **zero runtime dependencies**. TypeScript compiles to browser ES modules. The app renders directly into the DOM, uses CSS Grid for layout and accesses IndexedDB through the browser API. Only sign-in uses optional third-party code, loaded separately for each provider.
 
-![Week view with local appointments, locked meetings from two providers, and a multi-day trip](docs/week.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/week-dark.svg">
+  <img src="docs/week.svg" alt="Week view with local appointments, locked meetings from two providers, and a multi-day trip">
+</picture>
+
+The calendar follows your browser’s light or dark preference, including changes while the page is open. Preview the week in [light](docs/week.svg) or [dark](docs/week-dark.svg) and the agenda in [light](docs/agenda.svg) or [dark](docs/agenda-dark.svg).
 
 ## Design guide
 
@@ -13,6 +18,7 @@ The core calendar has **zero runtime dependencies**. TypeScript compiles to brow
 | [Using the calendar](docs/experience.md) | Desktop and mobile layouts, editing, calendar selection, accessibility and offline states |
 | [Browser architecture](docs/architecture.md) | Native APIs, TypeScript contracts, IndexedDB transactions and concurrent changes |
 | [DOM rendering](docs/rendering.md) | HTML structure, rendering example, event handling and focus preservation |
+| [Theme stylesheet](docs/theme.css) | Browser-selected colors for the calendar, controls, events and keyboard focus |
 | [Read-only sync](docs/sync.md) | Google and Microsoft permissions, requests, recurrence, refresh and recovery |
 | [Implementation and acceptance tests](docs/verification.md) | Delivery sequence, provider checks and failure scenarios |
 

@@ -4,9 +4,18 @@
 
 A user checking Wednesday should see that the dentist appointment belongs to this device, the team check-in comes from Outlook and lunch comes from Google. Only the dentist appointment can be rescheduled here.
 
+## Light and dark themes
+
+The browser chooses the theme. A change to its appearance setting updates the calendar immediately, including any open editor. The focused date, scroll position and unsaved text stay in place. If the browser reports no preference, use light colors.
+
+Use dark navy surfaces and pale text in dark mode. Keep Personal purple, Google green and Outlook blue across themes. Pair each event color with a matching readable label and keep locks visible. Preserve browser high-contrast settings and the distinction between today, a selected date and keyboard focus.
+
 ## Week on desktop
 
-![Desktop week view showing three calendars, a source key, a current-time marker and a sync control](week.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="week-dark.svg">
+  <img src="week.svg" alt="Desktop week view showing three calendars, a source key, a current-time marker and a sync control">
+</picture>
 
 **Navigation.** Open at today in the browser's time zone. Previous and Next move one visible period. Today returns to the current date and scrolls the time grid to the current hour. The mini month highlights the displayed week. Switching between Week, Month and Agenda preserves the focused date. Use the locale's first day of week and hour format.
 
@@ -18,7 +27,10 @@ A user checking Wednesday should see that the dentist appointment belongs to thi
 
 ## Agenda on a phone
 
-![Phone agenda for June 10 and 11 with explicit provider and read-only labels](agenda.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="agenda-dark.svg">
+  <img src="agenda.svg" alt="Phone agenda for June 10 and 11 with explicit provider and read-only labels">
+</picture>
 
 Below 720 CSS pixels, default to Agenda. Use a date strip, a chronological list grouped by day and a bottom bar for Calendars, view selection and New event. Selecting a date scrolls to its heading. Offer previous and next weeks through the date picker as well as swipe. Month uses a compact day count and opens the agenda on selection. Show details and forms in a full-height sheet. At intermediate widths, collapse the sidebar into the Calendars drawer before compressing the time grid.
 
