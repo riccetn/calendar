@@ -1,9 +1,8 @@
 export type View = 'week' | 'month' | 'agenda'
 
 // Local wall-clock strings with exclusive end boundaries.
-export interface Item {
+interface EventFields {
   id: string
-  source: 'personal'
   title: string
   start: string
   end: string
@@ -11,6 +10,14 @@ export interface Item {
   location: string
   notes: string
 }
+export interface GoogleItem extends EventFields {
+  source:'google'
+  calendarId:string
+  calendarName:string
+  startMs?:number
+  endMs?:number
+}
+export type Item = (EventFields & {source:'personal'}) | GoogleItem
 
 export const pad = (n: number) => String(n).padStart(2, '0')
 export const day = (date: Date) => [date.getFullYear(), pad(date.getMonth()+1), pad(date.getDate())].join('-')

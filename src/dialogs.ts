@@ -1,9 +1,9 @@
 import { add, clock, fullDay, stamp } from './model.js'
-import type { Item } from './model.js'
+import type { GoogleItem, Item } from './model.js'
 import { button, el, get, icon, iconButton } from './dom.js'
 
 export const modal = get<HTMLDialogElement>('modal')
-function show(title:string) {
+export function show(title:string) {
   const h=el('h2','',title)
   h.id='modal-heading'
   const head=el('div','modal-head')
@@ -15,9 +15,23 @@ function show(title:string) {
 
 export function info() {
   show('About Calendar')
-  modal.append(el('p','','Your events are stored only in this browser on this device. Clearing site data removes them.'),
+  modal.append(el('p','','Personal events stay in this browser. Clearing site data removes them. Google Calendar is optional and read only. Disconnecting clears the imported copies on this device.'),
     el('p','','Times use your device’s local clock. Weeks start on Monday.'),
     el('p','','Drag events to move them, or drag their edges to resize. In Agenda, drag the dotted grip to another day. Tap an event for exact times.'))
+}
+
+export function googleDetails(item:GoogleItem) {
+  show(item.title)
+  const start=item.start.slice(0,10)
+  const end=item.allDay?add(item.end,-1):item.end.slice(0,10)
+  const source=el('div','detail')
+  source.append(icon('lock'),item.calendarName+' · Google · Read only')
+  const date=(key:string)=>new Date(key+'T12:00').toLocaleDateString('en-GB',{dateStyle:'medium'})
+  const span=date(start)+(item.allDay?'':' · '+clock(item.start))+
+    (start!==end?' – '+date(end):'')+(item.allDay?' · All day':(start===end?' – ':' · ')+clock(item.end))
+  modal.append(source,el('p','',span))
+  if(item.location) modal.append(el('p','',item.location))
+  modal.append(el('p','secondary','Edit this event in Google Calendar.'))
 }
 
 function field(label:string, type:string, value:string) {

@@ -18,6 +18,7 @@ export const paths = {
   new: 'M12 4v16M4 12h16',
   close: 'M6 6l12 12M6 18L18 6',
   drawer: 'M3 5h18M3 12h18M3 19h18',
+  lock: 'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3',
   calendar: 'M3 5h18v16H3z M7 3v4m10-4v4M3 10h18',
   check: 'M5 12l5 5L20 6'
 }

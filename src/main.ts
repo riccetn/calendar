@@ -2,7 +2,8 @@ import { add, changeMonth, date, first, format, fullDay, monday, range, today } 
 import type { Item, View } from './model.js'
 import { button, el, get, icon, iconButton } from './dom.js'
 import { agenda, month, updateMarker, week, weekNumber } from './views.js'
-import { editor, info, modal } from './dialogs.js'
+import { editor, googleDetails, info, modal } from './dialogs.js'
+import { setupGoogle } from './google-ui.js'
 import { openStore, readAll, writePersonal } from './store.js'
 
 const mobile=matchMedia('(max-width: 720px)')
@@ -18,6 +19,7 @@ let miniKey=key
 let view:View=mobile.matches?'agenda':'week'
 let db:IDBDatabase|undefined
 let items:Item[]=[]
+let googleEvents:Awaited<ReturnType<typeof setupGoogle>>|undefined
 let timer=0
 
 function notify(text:string) {
@@ -102,7 +104,7 @@ function newEvent(d=key, minute?:number, item?:Item) {
 const actions={
   pick:(d:string)=>navigate(d,'agenda'),
   create:newEvent,
-  open:(item:Item)=>newEvent(item.start.slice(0,10),undefined,item),
+  open:(item:Item)=>item.source==='google'?googleDetails(item):newEvent(item.start.slice(0,10),undefined,item),
   async drop(value:Item) {
     if (!db || value.source!=='personal') return notify('This event is read only.')
     try {
@@ -120,7 +122,7 @@ const views={week,month,agenda}
 function render(keepScroll=false) {
   const left=content.scrollLeft
   const old=content.querySelector('.hours, .agenda-list')?.scrollTop
-  const visible=personal.checked ? items : []
+  const visible=[...(personal.checked ? items : []),...(googleEvents?.(key,view)??[])]
   get('period').textContent=period()
   choice.value=view
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-view]')) {
@@ -194,6 +196,14 @@ try {
   storageNotice('Cannot access your events. Allow site storage and reload this page to use Calendar.')
 }
 render()
+if (db) {
+  try {
+    googleEvents=await setupGoogle(db,()=>render(true))
+    render(true)
+  } catch {
+    get('google').textContent='Could not load Google calendars. Reload to try again.'
+  }
+}
 let current=today()
 setInterval(()=>{
   if(current!==today()) {
