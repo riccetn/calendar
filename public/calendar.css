@@ -1,0 +1,193 @@
+* { box-sizing: border-box }
+:root {
+  font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  --rail: clamp(228px, 18vw, 280px);
+  --axis: 70px;
+  --hour: clamp(68px, 9.5vh, 105px);
+  --week-cols: var(--axis) repeat(7, minmax(0, 1fr));
+  --hover: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+body { margin: 0; height: 100dvh; display: flex; overflow: hidden }
+button, select, input, textarea { font: inherit }
+:where(button, select) { color: inherit; background: transparent; padding: 0; border: 0; cursor: pointer }
+button { border-radius: 9px; font-weight: 600 }
+button:hover { background-image: linear-gradient(var(--hover),var(--hover)) }
+button:disabled { opacity: .65; cursor: wait }
+svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+h1,h2,p { margin: 0 }
+h2 { font-size: 16px; line-height: 1.3 }
+h1 { font-size: clamp(21px,2vw,30px); letter-spacing: -.035em; white-space: nowrap }
+.icon,.new,.link,.demo,.detail,.arrows,.source,.brand,.mini-header,.toolbar,header,.modal-head,.check,.all-check,.dialog-actions { display: flex; align-items: center }
+.icon { justify-content: center; width: 36px; height: 36px; color: var(--muted) }
+.link { font-weight: 600; color: var(--accent); min-height: 38px }
+.compact,.bottom { display: none }
+
+/* Calendar picker */
+aside { width: var(--rail); padding: 0 22px; display: flex; flex-direction: column; border-right: 1px solid var(--grid); overflow: auto; scrollbar-width: thin }
+.brand { min-height: 81px; font-size: 24px; font-weight: 700; gap: 12px; letter-spacing: -.04em }
+.new,.solid { gap: 10px; height: 44px; flex: none; justify-content: center; padding: 0 20px; font-size: 15px }
+.new svg { width: 21px; height: 21px }
+.primary:hover { filter: brightness(1.09) }
+#mini { margin: 28px -4px 0; padding-bottom: 22px; border-bottom: 1px solid var(--grid) }
+.mini-header { margin: 0 -3px 6px 5px }
+.mini-header h2 { margin-right: auto }
+.mini-header button { width: 32px }
+.mini-header svg { width: 16px }
+.mini-grid { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); row-gap: 2px; text-align: center; font-size: 13px }
+.mini-grid > span { font-size: 11px; font-weight: 700; color: var(--muted); line-height: 28px }
+.mini-grid button { display: grid; place-items: center; border-radius: 0; font-weight: 400 }
+.mini-grid .left { border-radius: 24px 0 0 24px }
+.mini-grid .right { border-radius: 0 24px 24px 0 }
+.mini-grid button span { display: grid; width: 27px; height: 27px; place-items: center; border-radius: 50% }
+.mini-grid [aria-current] { font-weight: 700 }
+.outside { color: var(--muted) }
+.picked,.selected .date-number:not([aria-current]) { box-shadow: inset 0 0 0 1.5px var(--accent) }
+.sources { padding: 26px 0 16px }
+.calendar-controls { margin: 11px 0 }
+.source { position: relative; gap: 13px; padding: 10px 0; cursor: pointer }
+.source-text { display: grid; gap: 2px; font-size: 15px; font-weight: 600 }
+.source-text span { font-size: 13px; font-weight: 400 }
+.source > svg,.card-line svg { width: 14px; height: 14px }
+.source > svg { margin-left: auto; color: var(--muted) }
+.source input { position: absolute; width: 18px; height: 18px; margin: 0; opacity: 0; cursor: pointer }
+.check { width: 18px; height: 18px; border-radius: 5px; border: 2px solid var(--swatch); justify-content: center; color: transparent }
+.check svg { width: 15px; stroke-width: 3 }
+.source input:checked + .check { color: var(--on-accent); background: var(--swatch) }
+.source input:focus-visible + .check { outline: 2px solid var(--accent); outline-offset: 3px }
+footer { margin-top: auto; border-top: 1px solid var(--grid); padding: 18px 0 13px }
+.demo { gap: 9px; color: var(--muted); margin: 0 0 6px }
+.demo i { background: var(--green-edge); border-radius: 50%; width: 9px; height: 9px }
+
+/* Header and views */
+main { flex: 1; min-width: 0; display: flex; flex-direction: column }
+header { height: 82px; flex: none; border-bottom: 1px solid var(--grid); padding: 0 26px; gap: 16px }
+.today-button { border: 1px solid var(--grid); height: 40px; padding: 0 19px; margin-left: 10px }
+.toolbar { padding: 4px; border-radius: 11px; margin-left: auto }
+.toolbar button { height: 36px; width: clamp(72px,6.8vw,104px); color: var(--muted); border-radius: 8px }
+.toolbar [aria-pressed=true] { background-color: var(--canvas); color: var(--accent); box-shadow: 0 1px 3px #152b4821 }
+#content { min-height: 0; flex: 1; overflow: auto }
+.week,.agenda { display: flex; flex-direction: column; height: 100% }
+.week { min-width: 760px }
+.date-strip,.timeline,.all-day { display: grid; grid-template-columns: var(--week-cols) }
+.date-strip { flex: none; padding: 12px 0 10px }
+.day-head { display: grid; gap: 5px; justify-items: center; padding: 3px 0 }
+.weekday { text-transform: uppercase; font-weight: 700; font-size: 12px; letter-spacing: .04em; color: var(--muted) }
+.day-head:has([aria-current]) .weekday { color: var(--accent) }
+.date-number { border-radius: 50%; display: grid; place-items: center; width: 38px; height: 38px; font-size: 22px; font-weight: 600 }
+.gutter { align-self: center; color: var(--muted); font-size: 12px; text-align: center; overflow-wrap: anywhere }
+.all-day { padding: 3px 0 8px; max-height: 125px; overflow-y: auto; row-gap: 3px; flex: none; grid-auto-flow: row dense; grid-auto-rows: 28px; border-bottom: 1px solid var(--grid) }
+.all-day .gutter { grid-column: 1; grid-row: 1 }
+.banner,.month-entry { display: flex; align-items: center; gap: 6px; padding: 0 8px }
+.banner { margin: 0 4px }
+.hours { flex: 1; overflow-y: auto; scrollbar-width: none }
+.timeline { height: calc(var(--hour) * 24) }
+.day-column,.labels { position: relative; min-width: 0 }
+.day-column { border-left: 1px solid var(--grid); background-image: repeating-linear-gradient(to bottom,transparent 0 calc(var(--hour) - 1px),var(--grid) calc(var(--hour) - 1px) var(--hour)) }
+.labels span { position: absolute; right: 13px; transform: translateY(-50%); font-size: 12px; color: var(--muted) }
+.slot { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair }
+.slot:hover { background-image: none }
+.slot:focus-visible { outline-offset: -3px }
+.event { overflow: hidden; border-radius: 7px; text-align: left; min-width: 0; font-size: 14px; font-weight: 400 }
+.event strong,.card-line span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; min-width: 0 }
+.event:focus-visible { outline-offset: 0; z-index: 3 }
+.timed { position: absolute; padding: 8px 8px 0; display: flex; flex-direction: column; gap: 3px }
+.timed strong { max-width: 100%; flex-shrink: 0 }
+.timed.short { padding-top: 2px; flex-direction: row; align-items: center; justify-content: space-between }
+.timed.short strong { flex-shrink: 1; line-height: 1 }
+.timed.short .card-line { width: auto }
+.timed.short .card-line span { display: none }
+.card-line { display: flex; gap: 4px; align-items: center; font-size: 12px }
+.timed .card-line { width: 100%; flex-direction: row-reverse; justify-content: space-between }
+.timed .card-line span:only-child { margin-right: auto }
+.marker { position: absolute; height: 2px; background: currentColor; width: 100%; pointer-events: none }
+.marker::before { content: ''; position: absolute; width: 10px; height: 10px; background: inherit; border-radius: 50%; top: -4px; left: -5px }
+
+/* Month and agenda */
+.month { height: 100%; min-height: 655px; display: grid; grid-template-columns: repeat(7,minmax(0,1fr)) }
+.month .weekday { place-self: center }
+.month-cell { border: 1px solid var(--grid); border-width: 1px 0 0 1px; min-height: 0; padding: 4px; display: flex; flex-direction: column; gap: 3px; cursor: pointer }
+.month-cell:hover { background-color: var(--panel) }
+.month-cell .date-number { width: 28px; height: 28px; font-size: 14px; flex: none }
+.month-entry { height: 25px; padding: 0 5px; gap: 4px; font-size: 12px }
+.small-time { white-space: nowrap; font-size: 11px }
+.more { align-self: start; font-size: 12px; color: var(--accent); min-height: 20px; padding: 0 5px }
+.agenda .date-strip { grid-template-columns: repeat(7,1fr); padding-inline: 3%; border-bottom: 1px solid var(--grid) }
+.agenda-list { overflow: auto; padding: 0 5% 30px }
+.agenda-day { max-width: 840px; margin: 0 auto }
+.agenda-day h2 { display: flex; align-items: center; justify-content: space-between; margin: 24px 0 16px; font-size: 19px; letter-spacing: -.02em }
+.agenda-day h2 .secondary { font-size: 13px; font-weight: 400 }
+.agenda-row { display: grid; grid-template-columns: 96px minmax(0,1fr); margin: 14px 0; align-items: center }
+.when { font-weight: 600 }
+.when span { display: block; font-size: 13px; margin-top: 4px; font-weight: 400 }
+.agenda-entry { padding: 14px 16px; border-radius: 12px; border-left: 0; font-size: 16px }
+.agenda-entry .card-line { font-size: 13px; margin-top: 7px; gap: 6px }
+.empty { margin-left: 8px }
+
+/* Native dialogs */
+dialog { color: var(--text); border: none; border-radius: 18px; padding: 24px; width: min(450px,94vw); max-height: 94dvh; box-shadow: 0 18px 70px #080f202e }
+dialog::backdrop { background: #0e17395c }
+.modal-head { gap: 14px; justify-content: space-between; margin-bottom: 16px }
+.modal-head h2 { overflow-wrap: anywhere; font-size: 21px }
+.modal-head button { flex: none }
+.detail { color: var(--muted); gap: 10px; margin: 12px 0; overflow-wrap: anywhere }
+p { margin: 12px 0 }
+.field { display: block; min-width: 0; font-weight: 600; font-size: 13px }
+.field[hidden] { display: none }
+.field input,.field textarea { display: block; border: 1px solid var(--control-edge); background: var(--canvas); color: var(--text); font-weight: 400; border-radius: 8px; font-size: 16px; padding: 9px; margin: 5px 0 12px; width: 100%; min-width: 0; resize: vertical }
+.all-check { gap: 7px; margin: 0 0 12px }
+.all-check input { width: 17px; height: 17px; margin: 0 }
+.date-fields { display: grid; grid-template-columns: 1.2fr 1fr; gap: 0 12px }
+.date-fields.whole { grid-template-columns: 1fr 1fr }
+.dialog-actions { justify-content: end; gap: 10px; margin-top: 18px }
+.danger,.error { color: var(--now); margin-right: auto }
+.plain,.danger { padding: 10px 7px }
+#drawer { margin: 0; border-radius: 0; padding: 0; width: 275px; height: 100dvh; max-height: none }
+#drawer .icon[aria-label="Close calendars"] { position: absolute; right: 8px; top: 22px }
+#drawer aside { width: 100%; min-height: 100% }
+#status:not(:empty) { position: fixed; bottom: 86px; left: 50%; transform: translateX(-50%); color: var(--canvas); background: var(--text); border-radius: 12px; padding: 12px 18px; width: max-content; max-width: 90%; pointer-events: none }
+
+@media (max-width: 1180px) {
+  header { gap: 8px; padding: 0 15px }
+  .timed { font-size: 13px; padding-inline: 5px }
+  .card-line { font-size: 11px }
+  .month-entry .small-time { display: none }
+}
+@media (max-width: 1030px) {
+  .compact { display: flex }
+  header .new { padding: 0 12px }
+  .toolbar button { width: 64px }
+  .today-button { margin-left: auto; padding: 0 12px }
+  h1 { font-size: 19px }
+}
+@media (max-width: 840px) {
+  header .new { font-size: 0; gap: 0 }
+  header { padding: 0 9px; gap: 5px }
+  .arrows button { width: 30px }
+}
+@media (max-width: 720px) {
+  header { height: 68px; padding-inline: 12px; border: 0 }
+  h1 { font-size: 20px }
+  .toolbar,header .new { display: none }
+  header button,.bottom button,.bottom select { min-height: 44px }
+  .bottom { display: flex; align-items: center; justify-content: space-between; padding: 10px 5% max(10px,env(safe-area-inset-bottom)); border-top: 1px solid var(--grid) }
+  .bottom select { font-weight: 600 }
+  .bottom .new { font-size: 14px; padding: 0 12px; gap: 6px }
+  .agenda-row { grid-template-columns: 82px minmax(0,1fr) }
+  .agenda-entry { padding-inline: 14px }
+  .agenda .date-strip { padding-block: 6px 12px }
+  .agenda .date-number { font-size: 18px }
+  .month { min-height: 375px }
+  .month-cell { align-items: center; padding: 2px 0 }
+  .more { font-size: 10px; align-self: center; padding: 0 }
+  .agenda-day h2 { margin-top: 19px }
+  .icon { width: 32px }
+  #modal { padding: 18px }
+}
+@media (max-width: 400px) {
+  h1 { font-size: 17px }
+  header { padding-inline: 6px; gap: 2px }
+  .bottom { padding-inline: 10px }
+  .bottom .new { padding: 0 9px; gap: 3px }
+  .date-fields,.date-fields.whole { grid-template-columns: 1fr }
+  .dialog-actions .solid { padding-inline: 10px }
+}

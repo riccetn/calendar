@@ -1,8 +1,8 @@
 # Calendar
 
-A design for a TypeScript calendar that lets you plan around work and personal commitments in one browser. Create events on this device and see them alongside read-only events from Google Calendar and Outlook.
+A browser calendar built with TypeScript, the DOM, CSS Grid and IndexedDB. Explore Week, Month and Agenda with fictional appointments, calendar filters and automatic light and dark themes. The app has **zero runtime dependencies**.
 
-The core calendar has **zero runtime dependencies**. TypeScript compiles to browser ES modules. The app renders directly into the DOM, uses CSS Grid for layout and accesses IndexedDB through the browser API. Only sign-in uses optional third-party code, loaded separately for each provider.
+On first use the demo seeds 17 weeks around today. Create, edit or delete Personal events in your browser. Google Calendar and Outlook events are read-only samples. The demo never signs in or contacts either provider. Dates and times use your device’s local clock.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/week-dark.svg">
@@ -11,7 +11,29 @@ The core calendar has **zero runtime dependencies**. TypeScript compiles to brow
 
 The calendar follows your browser’s light or dark preference, including changes while the page is open. Preview the week in [light](docs/week.svg) or [dark](docs/week-dark.svg) and the agenda in [light](docs/agenda.svg) or [dark](docs/agenda-dark.svg).
 
+## Run locally
+
+Use Node.js 24 and npm. From the repository root run
+
+```sh
+npm ci
+npm test
+python3 -m http.server 3000 --directory dist
+```
+
+Open [localhost:3000](http://localhost:3000). `npm test` compiles the app and runs the calendar tests. Run `npm run build` after edits to refresh the static files in `dist/`. Any static HTTP server can serve this directory.
+
+The demo stores appointments in the `riccetn-calendar-demo` IndexedDB database. Clearing this database resets the samples and deletes local edits. Use fictional information on shared devices or origins.
+
+## GitHub Pages
+
+In **Settings → Pages**, choose **GitHub Actions** as the source. The [Calendar Pages workflow](.github/workflows/pages.yml) builds and tests every pull request to `main`. Pushes to `main` also deploy `dist/` to GitHub Pages. To deploy again, choose **Actions → Calendar Pages → Run workflow** on `main`.
+
+The app uses relative asset URLs so it works at the project path `/calendar/`. Only the compiled client and static assets are published. Each visitor gets a separate browser database.
+
 ## Design guide
+
+These documents include planned features beyond the demo, including provider authorization, synchronization, offline reload and backups.
 
 | Document | What it covers |
 | --- | --- |
@@ -21,11 +43,3 @@ The calendar follows your browser’s light or dark preference, including change
 | [Theme stylesheet](docs/theme.css) | Browser-selected colors for the calendar, controls, events and keyboard focus |
 | [Read-only sync](docs/sync.md) | Google and Microsoft permissions, requests, recurrence, refresh and recovery |
 | [Implementation and acceptance tests](docs/verification.md) | Delivery sequence, provider checks and failure scenarios |
-
-## First release
-
-- **Local events stay on this device.** IndexedDB holds the editable calendar, preferences and imported copies. Anyone with access to the browser profile can see them. Clearing site data can erase local events.
-- **Calendars sync into the app.** Users choose which calendars to import. Change imported events in their original calendar. There is no outgoing event queue.
-- **Sync runs while the app is open.** The proposed default covers the previous 30 days, today and the next 90 days. The calendar shows when data is stale, incomplete or outside that range. Sign-in may be needed again after reload or token expiry.
-
-This repository contains design documents and static mockups. The proposed app is a browser-only client with no application backend. The date range and refresh interval are product defaults to validate with real accounts.
