@@ -100,6 +100,12 @@ python3 -m http.server 3000 --directory dist
 
 Open [localhost:3000](http://localhost:3000). `npm test` compiles the app and runs the calendar tests. Run `npm run build` after edits to refresh the static files in `dist/`. Any static HTTP server can serve this directory.
 
+## Development tools
+
+- Run `npm run lint` to check TypeScript and Node.js files with ESLint. Use `npm run lint:fix` to apply automatic fixes.
+- Run `npm run format:check` to check formatting or `npm run format` to format TypeScript and JavaScript modules with Prettier.
+- Run `npm run docs` to generate the TypeDoc API reference. Open `api-docs/index.html` locally. The generated files stay out of Git and the Calendar Pages deployment.
+
 ## GitHub Pages
 
 In **Settings → Pages**, choose **GitHub Actions** as the source. The [Calendar Pages workflow](.github/workflows/pages.yml) builds and tests every pull request to `main`. Pushes to `main` also deploy `dist/` to GitHub Pages. To deploy again, choose **Actions → Calendar Pages → Run workflow** on `main`.

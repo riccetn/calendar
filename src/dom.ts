@@ -1,4 +1,4 @@
-export function el<K extends keyof HTMLElementTagNameMap>(tag: K, classes='', text='') {
+export function el<K extends keyof HTMLElementTagNameMap>(tag: K, classes = '', text = '') {
   const element = document.createElement(tag)
   element.className = classes
   element.textContent = text
@@ -20,25 +20,25 @@ export const paths = {
   drawer: 'M3 5h18M3 12h18M3 19h18',
   lock: 'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3',
   calendar: 'M3 5h18v16H3z M7 3v4m10-4v4M3 10h18',
-  check: 'M5 12l5 5L20 6'
+  check: 'M5 12l5 5L20 6',
 }
 
 export function icon(name: keyof typeof paths) {
   const ns = 'http://www.w3.org/2000/svg'
-  const svg = document.createElementNS(ns,'svg')
-  const path = document.createElementNS(ns,'path')
-  svg.setAttribute('viewBox','0 0 24 24')
-  svg.setAttribute('aria-hidden','true')
-  path.setAttribute('d',paths[name])
+  const svg = document.createElementNS(ns, 'svg')
+  const path = document.createElementNS(ns, 'path')
+  svg.setAttribute('viewBox', '0 0 24 24')
+  svg.setAttribute('aria-hidden', 'true')
+  path.setAttribute('d', paths[name])
   svg.append(path)
   return svg
 }
-export function iconButton(name: keyof typeof paths, label: string, fn:()=>void) {
-  const b = button('','icon',fn)
-  b.setAttribute('aria-label',label)
+export function iconButton(name: keyof typeof paths, label: string, fn: () => void) {
+  const b = button('', 'icon', fn)
+  b.setAttribute('aria-label', label)
   b.append(icon(name))
   return b
 }
-export function get<T extends HTMLElement=HTMLElement>(id: string) {
+export function get<T extends HTMLElement = HTMLElement>(id: string) {
   return document.getElementById(id) as T
 }
