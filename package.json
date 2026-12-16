@@ -9,6 +9,7 @@
   "devDependencies": {
     "@azure/msal-browser": "5.31.2",
     "cldr-core": "49.0.0",
+    "ical.js": "2.2.1",
     "typescript": "5.9.3"
   }
 }

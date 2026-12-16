@@ -5,6 +5,7 @@ import { agenda, month, updateMarker, week, weekNumber } from './views.js'
 import { editor, importedDetails, info, modal } from './dialogs.js'
 import { google } from './google-ui.js'
 import { outlook } from './outlook-ui.js'
+import { setupFeeds } from './ics-ui.js'
 import { setupSync } from './sync-ui.js'
 import { openStore, readAll, writePersonal } from './store.js'
 
@@ -205,6 +206,11 @@ if (db) {
     } catch {
       get(provider.id).textContent='Could not load '+provider.title+'. Reload to try again.'
     }
+  }
+  try {
+    sources.push(await setupFeeds(db,()=>render(true)))
+  } catch {
+    get('ics').textContent='Could not load iCalendar subscriptions. Reload to try again.'
   }
   render(true)
 }

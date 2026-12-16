@@ -34,3 +34,7 @@ if (microsoftId) {
   await writeFile('dist/index.html',html.replace('name="outlook-client-id" content=""',
     'name="outlook-client-id" content="'+microsoftId+'"'))
 }
+
+// Only the iCalendar worker imports this library.
+await copyFile('node_modules/ical.js/dist/ical.min.js','dist/ical-lib.js')
+await copyFile('node_modules/ical.js/LICENSE','dist/ical-LICENSE.txt')

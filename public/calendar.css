@@ -229,12 +229,13 @@ p { margin: 12px 0 }
 /* Imported calendars */
 #google { --provider: var(--green-edge) }
 #outlook { --provider: var(--blue-edge) }
-#outlook:has(.source) { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--grid) }
-:is(#google,#outlook) .connect { text-align: left }
-:is(#google,#outlook) .check { border-color: var(--provider); flex: none }
-:is(#google,#outlook) .source input:checked + .check { background-color: var(--green-edge) }
-:is(#google,#outlook) .source-text { min-width: 0; overflow-wrap: anywhere }
-:is(#google,#outlook) .source > svg { margin-left: auto; color: var(--muted); width: 15px }
+#ics { --provider: var(--amber-edge) }
+#ics .subscription, #outlook:has(.source) { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--grid) }
+:is(#google,#outlook,#ics) .connect { text-align: left }
+:is(#google,#outlook,#ics) .check { border-color: var(--provider); flex: none }
+:is(#google,#outlook,#ics) .source input:checked + .check { background-color: var(--provider) }
+:is(#google,#outlook,#ics) .source-text { min-width: 0; overflow-wrap: anywhere }
+:is(#google,#outlook,#ics) .source > svg { margin-left: auto; color: var(--muted); width: 15px }
 .connection-actions { display: flex; flex-wrap: wrap; gap: 0 14px; font-size: 13px }
 .sync-status { border-top: 1px solid var(--grid); margin-top: 8px; padding-top: 12px; font-size: 13px; overflow-wrap: anywhere }
 .sync-row { border-top: 1px solid var(--grid); padding: 12px 0; overflow-wrap: anywhere }
@@ -245,6 +246,19 @@ p { margin: 12px 0 }
 .connection-help summary { color: var(--accent); cursor: pointer; font-weight: 600 }
 .connection-help code { overflow-wrap: anywhere; color: var(--text) }
 .connection-help label { margin-top: 14px; color: var(--text) }
-#google-notice, #outlook-notice { padding: 8px 18px; color: var(--text); background: var(--selection); font-size: 13px }
+#google-notice, #outlook-notice, #ics-notice { padding: 8px 18px; color: var(--text); background: var(--selection); font-size: 13px }
 .event svg { width: 13px; height: 13px }
 #modal p { overflow-wrap: anywhere }
+
+/* Subscribed iCalendar events */
+:root { --amber-edge: #a55309; --amber-fill: #fff0d6; --amber-ink: #753908 }
+@media (prefers-color-scheme: dark) {
+  :root { --amber-edge: #ffb659; --amber-fill: #442d18; --amber-ink: #ffda9d }
+}
+.event[data-color="amber"] {
+  background-color: var(--amber-fill);
+  color: var(--amber-ink);
+  border-inline-start-color: var(--amber-edge);
+}
+#ics .sync-status { margin-top: 0; padding-top: 2px; border: 0 }
+#ics .subscription + .connect { margin-top: 6px }

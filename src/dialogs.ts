@@ -15,7 +15,7 @@ export function show(title:string) {
 
 export function info() {
   show('About Calendar')
-  modal.append(el('p','','Personal events stay in this browser. Clearing site data removes them. Google Calendar and Outlook are optional and read only. Disconnecting clears the imported copies on this device.'),
+  modal.append(el('p','','Personal events stay in this browser. Clearing site data removes them. Google, Outlook and iCalendar subscriptions are optional and read only. Disconnecting clears the imported copies on this device.'),
     el('p','','Times use your device’s local clock. Weeks start on Monday.'),
     el('p','','Drag events to move them, or drag their edges to resize. In Agenda, drag the dotted grip to another day. Tap an event for exact times.'))
 }
@@ -32,7 +32,7 @@ export function importedDetails(item:ImportedItem) {
     (start!==end?' – '+date(end):'')+(item.allDay?' · All day':(start===end?' – ':' · ')+clock(item.end))
   modal.append(source,el('p','',span))
   if(item.location) modal.append(el('p','',item.location))
-  modal.append(el('p','secondary','Edit this event in '+provider+'.'))
+  modal.append(el('p','secondary',item.source==='ics'?'Edit this event in the original calendar.':'Edit this event in '+provider+'.'))
 }
 
 function field(label:string, type:string, value:string) {

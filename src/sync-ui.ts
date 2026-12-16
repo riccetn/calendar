@@ -1,13 +1,11 @@
 import { button, el, get, icon } from './dom.js'
 import { modal, show } from './dialogs.js'
-import { add, first, changeMonth, monday, format, providerNames } from './model.js'
+import { add, format, providerNames } from './model.js'
 import type { View } from './model.js'
-import { displayTime, SyncError, syncWindow } from './sync.js'
+import { displayTime, outsideWindow, refreshPeriod, SyncError, syncWindow, when } from './sync.js'
 import type { Calendar, Connection, Provider, Session, Snapshot } from './sync.js'
 import { readConnection, replaceConnection } from './store.js'
 
-const refreshPeriod=15*60*1000
-const when=(ms:number)=>new Date(ms).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
 const dayLabel=(d:string)=>format(d,{day:'numeric',month:'short',year:'numeric'})
 
 function link(text:string,href:string) {
@@ -16,6 +14,25 @@ function link(text:string,href:string) {
   a.target='_blank'
   a.rel='noopener noreferrer'
   return a
+}
+
+export function sourceRow(cal:Calendar, name:string, hidden:Set<string>, redraw:()=>void) {
+  const row=el('label','source')
+  const input=el('input')
+  input.type='checkbox'
+  input.checked=!hidden.has(cal.id)
+  input.setAttribute('aria-label',cal.name+' · '+name)
+  input.onchange=()=>{
+    if (input.checked) hidden.delete(cal.id)
+    else hidden.add(cal.id)
+    redraw()
+  }
+  const check=el('span','check')
+  check.append(icon('check'))
+  const text=el('span','source-text',cal.name)
+  text.append(el('span','secondary',name+' · Read only'))
+  row.append(input,check,text,icon('lock'))
+  return row
 }
 
 export async function setupSync(provider:Provider, db:IDBDatabase, redraw:()=>void) {
@@ -49,22 +66,7 @@ export async function setupSync(provider:Provider, db:IDBDatabase, redraw:()=>vo
       return
     }
     for (const cal of account.calendars) {
-      const row=el('label','source')
-      const input=el('input')
-      input.type='checkbox'
-      input.checked=!hidden.has(cal.id)
-      input.setAttribute('aria-label',cal.name+' · '+name)
-      input.onchange=()=>{
-        if (input.checked) hidden.delete(cal.id)
-        else hidden.add(cal.id)
-        redraw()
-      }
-      const check=el('span','check')
-      check.append(icon('check'))
-      const text=el('span','source-text',cal.name)
-      text.append(el('span','secondary',name+' · Read only'))
-      row.append(input,check,text,icon('lock'))
-      panel.append(row)
+      panel.append(sourceRow(cal,name,hidden,redraw))
     }
     const last=Math.min(...account.calendars.map(c=>c.synced))
     const cached=last?'Last sync '+when(last):'Sync incomplete'
@@ -358,10 +360,8 @@ export async function setupSync(provider:Provider, db:IDBDatabase, redraw:()=>vo
   paint()
 
   return (key:string,view:View)=>{
-    const start=view==='month'?monday(first(key)):view==='week'?monday(key):key
-    const end=view==='month'?add(monday(add(first(changeMonth(key,1)),-1)),7):add(start,7)
     const shown=account?.calendars.filter(cal=>!hidden.has(cal.id)) ?? []
-    const outside=shown.some(cal=>start<cal.window.first || end>cal.window.until)
+    const outside=shown.some(cal=>outsideWindow(cal.window,key,view))
     const incomplete=shown.some(cal=>cal.error)
     notice.textContent=warning || (incomplete?name+' refresh incomplete. Check Manage for details.':
       outside?'Some dates are outside the '+name+' sync range.':'')

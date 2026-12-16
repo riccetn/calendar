@@ -26,7 +26,7 @@ function card(item:Item, style:string, actions:Actions) {
   b.dataset.id = item.id
   b.title = item.title+' · '+timeLabel(item)
   if (item.source!=='personal') {
-    b.dataset.color=item.source==='google'?'green':'blue'
+    b.dataset.color={google:'green',outlook:'blue',ics:'amber'}[item.source]
     b.title+=' · '+item.calendarName+' · '+providerNames[item.source]+' · Read only'
   }
   b.setAttribute('aria-label',b.title)

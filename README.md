@@ -2,9 +2,35 @@
 
 [Open Calendar](https://riccetn.github.io/calendar/) to start with an empty Personal calendar. Create, edit and delete events in Week, Month or Agenda. Times use your device’s local clock. The light and dark themes follow your browser preference.
 
-**Personal events stay in IndexedDB in this browser profile on this device.** Clearing site data removes them. There is no server backup or cross-device sync for Personal. You can also connect one Google account and one Outlook account for read-only sync.
+**Personal events stay in IndexedDB in this browser profile on this device.** Clearing site data removes them. There is no server backup or cross-device sync for Personal. You can also subscribe to multiple iCalendar links and connect one Google account and one Outlook account for read-only sync.
 
 The calendar uses TypeScript, the DOM and CSS Grid. The core has zero runtime dependencies. Connecting Google loads Google Identity Services directly from Google. Connecting Outlook loads Microsoft's sign-in library (MSAL) and a time zone table derived from Unicode CLDR from this site. Close older Calendar tabs if a database upgrade is waiting.
+
+## iCalendar links
+
+**No Entra app or client ID is needed for a published ICS link.** In Outlook on the web, open **Settings → Calendar → Shared calendars → Publish a calendar**. Choose the calendar and the least detail you want to share. Copy the **ICS** link. Anyone with the published link may be able to read those details. Keep it private and follow your organization's sharing policy.
+
+1. In [Calendar](https://riccetn.github.io/calendar/), choose **Add iCalendar link** in the sidebar or the **Calendars** drawer.
+2. Paste the published HTTPS or webcal link. You can give it a name or use the publisher's name.
+3. Choose **Subscribe**. Amber events are read only. Make changes in the original calendar.
+
+Calendar checks for changes every 15 minutes while open and visible. **Sync now** checks immediately, though Outlook may take longer to update its published copy. Each successful refresh replaces the previous 30 days, today and the next 90 days. Removed events disappear. Failed downloads keep the last complete copy. Uncheck a calendar to hide it, or use **Manage** to replace the link or **Unsubscribe**. To stop sharing at the source, unpublish in Outlook.
+
+The browser stores the link and selected event data in IndexedDB on this device. Anyone with access to this browser profile may be able to read them. Direct requests go to the publisher without cookies or a referrer. The app never sends the link to a public proxy. The feed must be readable without signing in. GitHub Pages cannot add cross-origin access (CORS) to another site's responses.
+
+### If the browser cannot read the link
+
+If the ICS file downloads in a browser but Calendar reports a browser access error, the publisher may block cross-origin reads. If permitted on your computer, use this optional local helper. It works with one link at a time and requires Node.js 24.7 or later.
+
+1. Download [ics-helper.mjs](scripts/ics-helper.mjs) using GitHub's **Download raw file** button. In its folder run `node ics-helper.mjs`.
+2. Paste the original published link at the hidden prompt and press Enter. The helper keeps it in memory and prints a private link starting with `http://127.0.0.1:48261/`.
+3. In Calendar, subscribe to that local link. Allow the browser's local network permission if prompted. The helper and browser must run on the same computer. Leave the terminal open for refreshes.
+
+Press Ctrl+C to stop. Restart with the same published link to resume the existing subscription. The helper listens only on this computer, accepts reads from the Calendar site or `http://localhost:3000` with the matching private path, and fetches only the configured feed. It cannot grant access to unpublished calendars or feeds requiring authentication.
+
+### Format support
+
+The app loads [ical.js 2.2.1](https://github.com/kewisch/ical.js/tree/v2.2.1) ([source](https://registry.npmjs.org/ical.js/-/ical.js-2.2.1.tgz), [MPL 2.0](https://riccetn.github.io/calendar/ical-LICENSE.txt)) in a worker on demand. It reads events, recurring occurrences, exceptions and cancellations, using embedded time zones or the browser's time zone data with the CLDR Windows mapping. All-day dates keep their calendar dates. Event titles, locations and times are saved. Descriptions, attendees and attachments are omitted. Each feed is limited to 10 MiB and 10,000 events in the sync window, with bounds on processing time and recurrence expansion.
 
 ## Outlook Calendar
 

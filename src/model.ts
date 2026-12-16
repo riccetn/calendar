@@ -11,9 +11,9 @@ interface EventFields {
   notes: string
 }
 export type ProviderName = 'google' | 'outlook'
-export const providerNames={google:'Google',outlook:'Outlook'}
+export const providerNames={google:'Google',outlook:'Outlook',ics:'iCalendar'}
 export interface ImportedItem extends EventFields {
-  source:ProviderName
+  source:ProviderName|'ics'
   calendarId:string
   calendarName:string
   startMs?:number

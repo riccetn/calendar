@@ -1,4 +1,5 @@
-import { add, day, minutes, pad, stamp, today } from './model.js'
+import type { View } from './model.js'
+import { add, changeMonth, day, first, minutes, monday, pad, stamp, today } from './model.js'
 import type { ImportedItem, ProviderName } from './model.js'
 
 export type Calendar = {id:string, name:string}
@@ -26,6 +27,15 @@ export type Connection = {
 export function syncWindow(key=today()): WindowDates {
   return {first:add(key,-30),until:add(key,91)}
 }
+
+export function outsideWindow(window:WindowDates, key:string, view:View) {
+  const start=view==='month'?monday(first(key)):view==='week'?monday(key):key
+  const end=view==='month'?add(monday(add(first(changeMonth(key,1)),-1)),7):add(start,7)
+  return start<window.first || end>window.until
+}
+
+export const refreshPeriod=15*60*1000
+export const when=(ms:number)=>new Date(ms).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
 
 function local(ms:number) {
   const d=new Date(ms)
