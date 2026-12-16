@@ -4,12 +4,23 @@
   "type": "module",
   "scripts": {
     "build": "tsc && node build.mjs",
-    "test": "npm run build && node --test tests/*.test.mjs"
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write \"**/*.{ts,mjs}\"",
+    "format:check": "prettier --check \"**/*.{ts,mjs}\"",
+    "docs": "typedoc"
   },
   "devDependencies": {
     "@azure/msal-browser": "5.31.2",
+    "@eslint/js": "10.0.1",
     "cldr-core": "49.0.0",
+    "eslint": "10.17.0",
+    "globals": "17.15.0",
     "ical.js": "2.2.1",
-    "typescript": "5.9.3"
+    "prettier": "3.10.3",
+    "typedoc": "0.28.20",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.76.0"
   }
 }
