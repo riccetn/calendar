@@ -3,17 +3,21 @@ import { obsoleteIds } from './migration.js'
 import type { Item, ProviderName } from './model.js'
 import type { Connection } from './sync.js'
 
-// Keep the existing database name so previously created events remain available.
-export function openStore(onBlocked: () => void): Promise<IDBDatabase> {
+const legacyName = 'riccetn-calendar-demo'
+const dbName = 'calendar'
+
+// Version 6 closes tabs running the old app (versions 1–5) before we take
+// the snapshot and prevents them from writing during the copy.
+function openLegacy(onBlocked: () => void): Promise<IDBDatabase | undefined> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open('riccetn-calendar-demo', 5)
+    const request = indexedDB.open(legacyName, 6)
     request.onblocked = onBlocked
+    let missing = false
     request.onupgradeneeded = (event) => {
-      request.result.createObjectStore('ics', { keyPath: 'id' }).createIndex('url', 'url', { unique: true })
-      if (event.oldVersion < 4) request.result.createObjectStore('outlook')
-      if (event.oldVersion < 3) request.result.createObjectStore('google')
       if (event.oldVersion === 0) {
-        request.result.createObjectStore('events', { keyPath: 'id' })
+        // A fresh install or another tab already finished the migration.
+        missing = true
+        request.transaction!.abort()
       } else if (event.oldVersion === 1) {
         // Reads and deletes share the upgrade transaction. A failure rolls back both.
         const store = request.transaction!.objectStore('events')
@@ -24,6 +28,68 @@ export function openStore(onBlocked: () => void): Promise<IDBDatabase> {
       }
     }
     request.onsuccess = () => resolve(request.result)
+    request.onerror = () => (missing ? resolve(undefined) : reject(request.error))
+  })
+}
+
+type StoreRows = { name: string; values: unknown[]; keys?: IDBValidKey[] }
+
+function snapshot(db: IDBDatabase): Promise<StoreRows[]> {
+  return new Promise((resolve, reject) => {
+    const names = Array.from(db.objectStoreNames)
+    const tx = db.transaction(names)
+    const reads = names.map((name) => {
+      const store = tx.objectStore(name)
+      // Google and Outlook keep the account key separate from the value.
+      return { name, values: store.getAll(), keys: store.keyPath === null ? store.getAllKeys() : undefined }
+    })
+    tx.oncomplete = () =>
+      resolve(reads.map(({ name, values, keys }) => ({ name, values: values.result, keys: keys?.result })))
+    tx.onabort = () => reject(tx.error)
+  })
+}
+
+async function readLegacy(onBlocked: () => void) {
+  const names = (await indexedDB.databases?.())?.map((db) => db.name)
+  if (names && (names.includes(dbName) || !names.includes(legacyName))) return
+  const legacy = await openLegacy(onBlocked)
+  if (!legacy) return
+  try {
+    return await snapshot(legacy)
+  } finally {
+    legacy.close()
+  }
+}
+
+export async function openStore(onBlocked: () => void): Promise<IDBDatabase> {
+  const rows = await readLegacy(onBlocked)
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(dbName, 5)
+    request.onblocked = onBlocked
+    let copied = false
+    request.onupgradeneeded = (event) => {
+      const db = request.result
+      if (event.oldVersion !== 0) return
+      db.createObjectStore('ics', { keyPath: 'id' }).createIndex('url', 'url', { unique: true })
+      db.createObjectStore('outlook')
+      db.createObjectStore('google')
+      db.createObjectStore('events', { keyPath: 'id' })
+      // Only the tab creating the database imports data. A failed write
+      // rolls back creation too, so the next open can retry the entire copy.
+      if (!rows) return
+      for (const { name, values, keys } of rows) {
+        const store = request.transaction!.objectStore(name)
+        values.forEach((value, i) => store.add(value, keys?.[i]))
+      }
+      copied = true
+    }
+    request.onsuccess = () => {
+      if (!copied) return resolve(request.result)
+      const cleanup = indexedDB.deleteDatabase(legacyName)
+      cleanup.onblocked = onBlocked
+      // The copy has committed. A cleanup error must not prevent access to it.
+      cleanup.onsuccess = cleanup.onerror = () => resolve(request.result)
+    }
     request.onerror = () => reject(request.error)
   })
 }
