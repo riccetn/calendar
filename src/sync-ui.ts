@@ -5,6 +5,7 @@ import type { View } from './model.js'
 import { displayTime, outsideWindow, refreshPeriod, SyncError, syncWindow, when } from './sync.js'
 import type { Calendar, Connection, Provider, Session, Snapshot } from './sync.js'
 import { readConnection, replaceConnection } from './store.js'
+import { getServer } from './server.js'
 
 const dayLabel = (d: string) => format(d, { day: 'numeric', month: 'short', year: 'numeric' })
 
@@ -175,6 +176,8 @@ export async function setupSync(provider: Provider, db: IDBDatabase, redraw: () 
       else signIn()
     })
     choose.disabled = !!task
+    if (id === 'google' && session && !task && (session.googleGrant || getServer()?.google))
+      modal.append(button('Reconnect Google', 'link', signIn))
     modal.append(
       choose,
       button('Disconnect ' + name, 'danger', () => void disconnect()),
@@ -203,9 +206,19 @@ export async function setupSync(provider: Provider, db: IDBDatabase, redraw: () 
       modal.append(
         el('p', 'secondary', 'This tab stays connected across reloads until Google access expires.'),
       )
-    const saved = account?.clientId || configured
+    const server = id === 'google' ? getServer() : undefined
+    const saved = account?.clientId || configured || server?.google || ''
+    const useServer = el('input')
+    useServer.type = 'checkbox'
+    useServer.checked = !!server?.google
+    if (server?.google) {
+      const option = el('label', 'all-check', 'Use Calendar server for Google sign-in and automatic renewal')
+      option.prepend(useServer)
+      modal.append(option)
+    }
     const input = el('input')
-    input.value = saved
+    input.value = server?.google || saved
+    input.disabled = useServer.checked
     input.autocomplete = 'off'
     input.placeholder = provider.placeholder
     input.spellcheck = false
@@ -240,7 +253,7 @@ export async function setupSync(provider: Provider, db: IDBDatabase, redraw: () 
       }
       connect.textContent = 'Loading…'
       try {
-        const login = await provider.prepare(clientId)
+        const login = await provider.prepare(clientId, useServer.checked ? server : undefined)
         if (current !== attempt || !connect.isConnected) return
         connect.textContent = caption
         connect.disabled = false
@@ -248,6 +261,7 @@ export async function setupSync(provider: Provider, db: IDBDatabase, redraw: () 
           error.textContent = ''
           connect.disabled = true
           input.disabled = true
+          useServer.disabled = true
           try {
             const active = await login()
             if (modal.open && connect.isConnected) await picker(active, clientId)
@@ -255,7 +269,8 @@ export async function setupSync(provider: Provider, db: IDBDatabase, redraw: () 
           } catch (e) {
             error.textContent = message(e)
             connect.disabled = false
-            input.disabled = false
+            useServer.disabled = false
+            input.disabled = useServer.checked
           }
         }
       } catch (e) {
@@ -267,6 +282,11 @@ export async function setupSync(provider: Provider, db: IDBDatabase, redraw: () 
       }
     }
     input.oninput = prepare
+    useServer.onchange = () => {
+      input.disabled = useServer.checked
+      input.value = useServer.checked && server ? server.google : saved
+      void prepare()
+    }
     void prepare()
   }
 
@@ -400,7 +420,9 @@ export async function setupSync(provider: Provider, db: IDBDatabase, redraw: () 
         : undefined
       if (next && previous?.sessionKey) next.sessionKey = previous.sessionKey
       const saveSession =
-        next && !checkAccess && authorized() ? await sessionCache?.prepare(next, active) : undefined
+        next && (!checkAccess || active.googleGrant) && authorized()
+          ? await sessionCache?.prepare(next, active)
+          : undefined
       signal.throwIfAborted()
       await replaceConnection(db, id, previous, next)
       if (signal.aborted) return

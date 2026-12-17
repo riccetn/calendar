@@ -25,6 +25,8 @@ Verify the provider and subject before associating a new token with an existing 
 
 For Google, save the access token and its original expiry in `sessionStorage` only after a confirmed calendar selection commits. Encrypt them with AES-GCM using a fresh IV, the client ID and verified subject as authenticated data, and a non-exportable key stored with the connection in IndexedDB. Preserve the key across snapshot revisions. On reload, restore only an unexpired session that decrypts for this connection. This works offline without loading the sign-in library. Same-origin scripts can still use the key. If session storage is unavailable, continue in memory. Discard the tab session on expiry, HTTP 401, an unreadable entry or disconnect. Deleting the connection also removes its key.
 
+With the [optional Worker](server.md), Google Identity Services uses its popup code client. The Worker checks the calling origin, server key and popup header before exchanging the code. When Google supplies a refresh token, the Worker returns an encrypted renewal ticket. Keep it with the access token in the encrypted tab session. On expiry or HTTP 401, try one renewal and verify the subject again before using the new access token. Browser-only sessions keep the token flow described above.
+
 ## Request contract
 
 Encode IDs as single path segments. Send the bearer token only in the authorization header to the matching API origin. Reject redirects. A calendar picker uses a fully paged list and fetches events only for confirmed selections.

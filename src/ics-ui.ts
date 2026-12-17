@@ -6,6 +6,7 @@ import type { View } from './model.js'
 import { readFeeds, saveFeed } from './store.js'
 import { displayTime, outsideWindow, refreshPeriod, when } from './sync.js'
 import { sourceRow } from './sync-ui.js'
+import { getServer } from './server.js'
 
 function message(error: unknown) {
   if (error instanceof FeedError) return error.message
@@ -139,6 +140,13 @@ export async function setupFeeds(db: IDBDatabase, redraw: () => void) {
         'p',
         'secondary',
         'This browser saves the private link and read-only events from 30 days ago through 90 days ahead. It checks for updates every 15 minutes while open and visible.',
+      ),
+      el(
+        'p',
+        'secondary',
+        getServer()
+          ? 'Published Outlook links go through your saved Calendar server.'
+          : 'For Outlook links blocked by the browser, set up Calendar server in the sidebar.',
       ),
       help,
       error,

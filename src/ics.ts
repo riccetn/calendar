@@ -1,6 +1,8 @@
 import type { ParseRequest } from './ics-parse.js'
 import { syncWindow } from './sync.js'
 import type { Snapshot } from './sync.js'
+import { getServer, requestServer } from './server.js'
+import { boundedText, feedLimit, outlookFeed } from './server-contract.js'
 
 export type Feed = Snapshot & { url: string; revision: string }
 export class FeedError extends Error {}
@@ -21,11 +23,24 @@ export function feedUrl(value: string) {
 }
 
 const tooLarge = 'This feed exceeds the 10 MiB limit.'
-const limit = 10 * 1024 * 1024
 
 export async function fetchFeed(url: string, signal: AbortSignal) {
+  const link = feedUrl(url)
+  const server = outlookFeed(new URL(link)) ? getServer() : undefined
   try {
-    const response = await fetch(feedUrl(url), {
+    let response: Response | undefined
+    if (server) {
+      response = await requestServer(
+        server,
+        'outlook',
+        link,
+        AbortSignal.any([signal, AbortSignal.timeout(30000)]),
+      ).catch(() => undefined)
+      signal.throwIfAborted()
+      if (response?.status === 413) throw new FeedError(tooLarge)
+      if (!response?.ok) response = undefined
+    }
+    response ??= await fetch(link, {
       method: 'GET',
       mode: 'cors',
       credentials: 'omit',
@@ -35,29 +50,16 @@ export async function fetchFeed(url: string, signal: AbortSignal) {
     })
     if (!response.ok || !response.body)
       throw new FeedError('The publisher did not return a calendar. Check that the link is still published.')
-    if (Number(response.headers.get('Content-Length')) > limit) {
-      void response.body.cancel()
-      throw new FeedError(tooLarge)
-    }
-    const reader = response.body.getReader()
-    const decoder = new TextDecoder()
-    let size = 0,
-      text = ''
-    while (true) {
-      const { done, value } = await reader.read()
-      if (done) return text + decoder.decode()
-      size += value.length
-      if (size > limit) {
-        void reader.cancel()
-        throw new FeedError(tooLarge)
-      }
-      text += decoder.decode(value, { stream: true })
-    }
+    const text = await boundedText(response, feedLimit)
+    if (text === undefined) throw new FeedError(tooLarge)
+    return text
   } catch (e) {
     signal.throwIfAborted()
     if (e instanceof FeedError) throw e
     throw new FeedError(
-      'Could not read the link. Check your connection. If the publisher blocks browser access (CORS), use the local helper.',
+      server
+        ? 'Could not read this Outlook link. Check Calendar server settings and the published link.'
+        : 'Could not read the link. If the publisher blocks browser access (CORS), set up Calendar server for Outlook or use the local helper.',
     )
   }
 }

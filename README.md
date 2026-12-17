@@ -6,6 +6,10 @@
 
 The calendar uses TypeScript, the DOM and CSS Grid. The core has zero runtime dependencies. Connecting Google loads Google Identity Services directly from Google. Connecting Outlook loads Microsoft's sign-in library (MSAL) and a time zone table derived from Unicode CLDR from this site. Close older Calendar tabs if a database upgrade is waiting.
 
+## Optional Cloudflare Worker
+
+Calendar works as a standalone static site. To read Outlook ICS links blocked by CORS or renew Google access automatically, [deploy your own Calendar server](docs/server.md). In the sidebar, open **Calendar server**, enter the Worker address and server key, and choose **Check and save**. You can keep using GitHub Pages with the same local calendars.
+
 ## iCalendar links
 
 **No Entra app or client ID is needed for a published ICS link.** In Outlook on the web, open **Settings → Calendar → Shared calendars → Publish a calendar**. Choose the calendar and the least detail you want to share. Copy the **ICS** link. Anyone with the published link may be able to read those details. Keep it private and follow your organization's sharing policy.
@@ -20,7 +24,9 @@ The browser stores the link and selected event data in IndexedDB on this device.
 
 ### If the browser cannot read the link
 
-If the ICS file downloads in a browser but Calendar reports a browser access error, the publisher may block cross-origin reads. If permitted on your computer, use this optional local helper. It works with one link at a time and requires Node.js 24.7 or later.
+If the ICS file downloads in a browser but Calendar reports a browser access error, the publisher may block cross-origin reads. For published Outlook links, [connect your Worker](docs/server.md) and retry the original link. The Worker receives the private URL and calendar contents. Other feeds still go directly to the publisher.
+
+You can also use this optional local helper. It works with one link at a time and requires Node.js 24.7 or later.
 
 1. Download [ics-helper.mjs](scripts/ics-helper.mjs) using GitHub's **Download raw file** button. In its folder run `node ics-helper.mjs`.
 2. Paste the original published link at the hidden prompt and press Enter. The helper keeps it in memory and prints a private link starting with `http://127.0.0.1:48261/`.
@@ -66,13 +72,15 @@ Open **Connect Google Calendar** in the sidebar or the Calendars drawer. If the 
 2. In [Google Auth Platform](https://console.cloud.google.com/auth/overview), choose **Get started** if prompted. Supply an app name, support email and contact email. For personal Gmail use **External**. While the app is in Testing, add your own account under [Audience → Test users](https://console.cloud.google.com/auth/audience).
 3. Under [Data Access](https://console.cloud.google.com/auth/scopes), add `openid`, `https://www.googleapis.com/auth/calendar.calendarlist.readonly` and `https://www.googleapis.com/auth/calendar.events.readonly`. Save the changes. Public distribution may require verification by Google.
 4. Open [Clients](https://console.cloud.google.com/auth/clients) and choose **Create client → Web application**. Under **Authorized JavaScript origins** add `https://riccetn.github.io` for the published site. Omit the project path and trailing slash. For local development add `http://localhost:3000` to a development client. Leave redirect URIs empty for this popup flow.
-5. Copy the public **Client ID** ending in `.apps.googleusercontent.com`. Paste it into the app under **Google Cloud setup** and choose **Continue with Google**. Keep the client secret private. The app never needs it.
+5. Copy the public **Client ID** ending in `.apps.googleusercontent.com`. Paste it into the app under **Google Cloud setup** and choose **Continue with Google**. The browser never needs the client secret. Only configure it on the [optional Worker](docs/server.md).
 
 If Google reports an origin mismatch, compare the origin shown in the app with your registered origin. Check the test user and both calendar permissions if Google denies access. Allow time for Google Cloud changes to propagate.
 
 For a shared deployment, optionally save the public ID in **Settings → Secrets and variables → Actions → Variables** as `GOOGLE_CLIENT_ID` and rerun **Calendar Pages**. For a local build set the same environment variable before `npm run build`. This embeds the public ID in the HTML. Never put secrets in this variable.
 
 ### Sync and privacy
+
+If your saved server supports Google, **Use Calendar server** enables popup code exchange and automatic renewal when Google issues a refresh token. Uncheck it to sign in directly, including when the server is offline. [Server setup and session lifetime](docs/server.md#use-the-two-features).
 
 Connect one account and choose multiple calendars. The app reads the previous 30 days, today and the next 90 days. It refreshes while the tab is visible and authorized, about every 15 minutes. Use **Sync now** for an immediate refresh.
 

@@ -6,6 +6,7 @@ import { editor, importedDetails, info, modal } from './dialogs.js'
 import { google } from './google-ui.js'
 import { outlook } from './outlook-ui.js'
 import { setupFeeds } from './ics-ui.js'
+import { serverSettings } from './server-ui.js'
 import { setupSync } from './sync-ui.js'
 import { openStore, readAll, writePersonal } from './store.js'
 
@@ -183,6 +184,10 @@ const commands: Record<string, () => void> = {
   next: () => step(1),
   today: () => navigate(today()),
   drawer: () => drawer.showModal(),
+  server: () => {
+    drawer.close()
+    serverSettings()
+  },
   info: () => {
     drawer.close()
     info()

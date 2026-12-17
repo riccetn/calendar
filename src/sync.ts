@@ -1,13 +1,15 @@
 import type { View } from './model.js'
 import { add, changeMonth, day, first, minutes, monday, pad, stamp, today } from './model.js'
 import type { ImportedItem, ProviderName } from './model.js'
+import type { Server } from './server.js'
 
 export type Calendar = { id: string; name: string }
 export type Session = {
   access: string
   expires: number
   subject?: string
-  renew?: () => Promise<void>
+  googleGrant?: { origin: string; ticket: string; until: number }
+  renew?: (signal?: AbortSignal) => Promise<void>
   dispose?: () => void
 }
 export type WindowDates = { first: string; until: string }
@@ -74,7 +76,7 @@ export interface Provider {
   invalid: string
   revokeUrl: string
   validClientId: (value: string) => boolean
-  prepare: (id: string) => Promise<() => Promise<Session>>
+  prepare: (id: string, server?: Server) => Promise<() => Promise<Session>>
   sessionCache?: {
     restore: (account?: Connection) => Promise<Session | undefined>
     prepare: (account: Connection, session: Session) => Promise<() => void>

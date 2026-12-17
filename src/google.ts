@@ -2,17 +2,11 @@ import { add } from './model.js'
 import type { ImportedItem } from './model.js'
 import type { Calendar, Session, Snapshot, WindowDates } from './sync.js'
 import { displayTime, SyncError as GoogleError } from './sync.js'
+import { googleScopes as scopes, validClientId } from './server-contract.js'
+export { validClientId } from './server-contract.js'
 export { syncWindow, SyncError as GoogleError } from './sync.js'
 
 const api = 'https://www.googleapis.com/calendar/v3/'
-const scopes = [
-  'openid',
-  'https://www.googleapis.com/auth/calendar.calendarlist.readonly',
-  'https://www.googleapis.com/auth/calendar.events.readonly',
-]
-
-export const validClientId = (id: string) =>
-  /^[0-9]+(?:-[a-zA-Z0-9_-]+)?\.apps\.googleusercontent\.com$/.test(id)
 export interface TokenResponse {
   access_token: string
   scope: string
@@ -20,6 +14,15 @@ export interface TokenResponse {
   error?: string
 }
 export interface OAuth {
+  initCodeClient(config: {
+    client_id: string
+    scope: string
+    include_granted_scopes: false
+    ux_mode: 'popup'
+    select_account: true
+    callback: (response: { code?: string; error?: string }) => void
+    error_callback: () => void
+  }): { requestCode(): void }
   initTokenClient(config: {
     client_id: string
     scope: string
@@ -98,16 +101,22 @@ export function authorize(auth: OAuth, clientId: string): Promise<Session> {
 }
 
 async function get(url: URL, session: Session, signal: AbortSignal) {
-  if (session.expires <= Date.now()) throw new GoogleError('Sign in again to refresh Google Calendar.', 401)
-  const response = await fetch(url, {
-    method: 'GET',
-    redirect: 'error',
-    credentials: 'omit',
-    cache: 'no-store',
-    referrerPolicy: 'no-referrer',
-    signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]),
-    headers: { Authorization: 'Bearer ' + session.access },
-  })
+  const request = () =>
+    fetch(url, {
+      method: 'GET',
+      redirect: 'error',
+      credentials: 'omit',
+      cache: 'no-store',
+      referrerPolicy: 'no-referrer',
+      signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]),
+      headers: { Authorization: 'Bearer ' + session.access },
+    })
+  let response = session.expires > Date.now() ? await request() : undefined
+  if ((!response || response.status === 401) && session.renew) {
+    await session.renew(signal)
+    response = await request()
+  }
+  if (!response) throw new GoogleError('Sign in again to refresh Google Calendar.', 401)
   if (!response.ok) {
     const status = response.status
     if (status === 401) throw new GoogleError('Sign in again to refresh Google Calendar.', 401)
@@ -134,6 +143,7 @@ async function get(url: URL, session: Session, signal: AbortSignal) {
 export async function identity(session: Session, signal: AbortSignal): Promise<string> {
   const user = await get(new URL('https://openidconnect.googleapis.com/v1/userinfo'), session, signal)
   if (typeof user?.sub !== 'string' || !user.sub) throw Error('Google could not confirm the account.')
+  session.subject = user.sub
   return user.sub
 }
 

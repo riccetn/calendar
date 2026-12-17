@@ -1,6 +1,10 @@
 node_modules/
 dist/
 api-docs/
+.cloudflare/
+.dev.vars*
+.env
+.env.*
 
 # Windows Explorer
 desktop.ini

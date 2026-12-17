@@ -1,4 +1,6 @@
 import type { Connection, Session } from './sync.js'
+import { attachRenewal } from './google-server.js'
+import { getServer } from './server.js'
 
 // Keep the encrypted token in this tab. The non-exportable key belongs to
 // the saved connection, so deleting the connection also invalidates old tabs.
@@ -18,19 +20,19 @@ function parameters(account: Connection, iv: Uint8Array<ArrayBuffer>) {
 }
 
 // Only publish the token after the matching selection commits to IndexedDB.
-export async function prepareGoogleSession(account: Connection, { access, expires }: Session) {
+export async function prepareGoogleSession(account: Connection, { access, expires, googleGrant }: Session) {
   try {
     const key =
       account.sessionKey ??
       (await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']))
     const iv = crypto.getRandomValues(new Uint8Array(12))
-    const data = new TextEncoder().encode(JSON.stringify({ access, expires }))
+    const data = new TextEncoder().encode(JSON.stringify({ access, expires, googleGrant }))
     const encrypted = await crypto.subtle.encrypt(parameters(account, iv), key, data)
     const value = btoa(String.fromCharCode(...iv, ...new Uint8Array(encrypted)))
     account.sessionKey = key
     return () => {
       try {
-        if (expires > Date.now()) sessionStorage.setItem(storageKey, value)
+        if (Math.max(expires, googleGrant?.until ?? 0) > Date.now()) sessionStorage.setItem(storageKey, value)
         else clearGoogleSession()
       } catch {
         clearGoogleSession()
@@ -53,9 +55,12 @@ export async function restoreGoogleSession(account?: Connection): Promise<Sessio
         account.sessionKey,
         bytes.slice(12),
       )
-      const { access, expires } = JSON.parse(new TextDecoder().decode(data))
-      if (typeof access === 'string' && access && Number.isFinite(expires) && expires > Date.now())
-        return { access, expires }
+      const { access, expires, googleGrant }: Session = JSON.parse(new TextDecoder().decode(data))
+      if (typeof access === 'string' && access && Number.isFinite(expires)) {
+        if (googleGrant && googleGrant.until > Date.now() && getServer()?.origin === googleGrant.origin)
+          return attachRenewal({ access, expires, googleGrant, subject: account.subject }, account.clientId)
+        if (expires > Date.now()) return { access, expires }
+      }
     }
   } catch {
     // Missing storage or an unreadable token should only require reconnecting.

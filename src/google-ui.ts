@@ -1,6 +1,7 @@
 import type { Provider } from './sync.js'
 import { authorize, download, identity, listCalendars, loadIdentity, validClientId } from './google.js'
 import { clearGoogleSession, prepareGoogleSession, restoreGoogleSession } from './google-session.js'
+import { authorizeCode } from './google-server.js'
 
 export const google: Provider = {
   id: 'google',
@@ -18,8 +19,9 @@ export const google: Provider = {
   identity,
   listCalendars,
   download,
-  async prepare(id) {
+  async prepare(id, server) {
     const auth = await loadIdentity()
+    if (server?.google === id) return () => authorizeCode(auth, server)
     return () => authorize(auth, id)
   },
 }
