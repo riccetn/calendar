@@ -74,7 +74,9 @@ For a shared deployment, optionally save the public ID in **Settings → Secrets
 
 ### Sync and privacy
 
-Connect one account and choose multiple calendars. The app reads the previous 30 days, today and the next 90 days. It refreshes while the tab is visible and authorized, about every 15 minutes. Use **Sync now** for an immediate refresh. Tokens stay in memory. After a reload or expiry, use **Reconnect Google** and choose the same account.
+Connect one account and choose multiple calendars. The app reads the previous 30 days, today and the next 90 days. It refreshes while the tab is visible and authorized, about every 15 minutes. Use **Sync now** for an immediate refresh.
+
+After **Sync selected**, you can reload the same tab without signing in again while Google access is valid. Calendar keeps the encrypted access token in that tab’s session storage and a non-exportable encryption key with the connection in IndexedDB. Scripts running on the same origin can still use the session. If the tab session ends, storage is blocked, or Google access expires or is revoked, choose **Reconnect Google** and use the same account. [Google’s browser token flow](https://developers.google.com/identity/oauth2/web/guides/use-token-model#token_expiration) requires a user action for a new token.
 
 Green events are locked. Make changes in Google Calendar. Uncheck a calendar to hide it, or use **Manage → Choose calendars** to remove its copies. The app keeps the public client ID, Google account identifier, selected calendar names and IDs, sync metadata and event summaries, times and locations in IndexedDB. Copies remain visible to anyone using that browser profile, even after sign-out. Use **Manage → Disconnect Google** to clear them. Revoke the grant separately in [Google Account connections](https://myaccount.google.com/connections).
 

@@ -1,5 +1,6 @@
 import type { Provider } from './sync.js'
 import { authorize, download, identity, listCalendars, loadIdentity, validClientId } from './google.js'
+import { clearGoogleSession, prepareGoogleSession, restoreGoogleSession } from './google-session.js'
 
 export const google: Provider = {
   id: 'google',
@@ -12,6 +13,7 @@ export const google: Provider = {
   placeholder: '…apps.googleusercontent.com',
   invalid: 'Enter the web client ID ending in .apps.googleusercontent.com.',
   revokeUrl: 'https://myaccount.google.com/connections',
+  sessionCache: { restore: restoreGoogleSession, prepare: prepareGoogleSession, clear: clearGoogleSession },
   validClientId,
   identity,
   listCalendars,

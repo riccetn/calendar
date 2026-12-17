@@ -20,6 +20,7 @@ export type Snapshot = Calendar & {
 export type Connection = {
   clientId: string
   subject: string
+  sessionKey?: CryptoKey
   calendars: Snapshot[]
   revision: string
 }
@@ -74,6 +75,11 @@ export interface Provider {
   revokeUrl: string
   validClientId: (value: string) => boolean
   prepare: (id: string) => Promise<() => Promise<Session>>
+  sessionCache?: {
+    restore: (account?: Connection) => Promise<Session | undefined>
+    prepare: (account: Connection, session: Session) => Promise<() => void>
+    clear: () => void
+  }
   identity: (session: Session, signal: AbortSignal) => Promise<string>
   listCalendars: (session: Session, signal: AbortSignal) => Promise<Calendar[]>
   download: (cal: Calendar, window: WindowDates, session: Session, signal: AbortSignal) => Promise<Snapshot>

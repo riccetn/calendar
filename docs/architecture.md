@@ -94,7 +94,7 @@ Open `calendar` on a stable origin. Use array keys for compound identity to avoi
 
 Store calendar color choices as palette names such as `purple`, `green` and `blue`. CSS resolves their current shades. The active theme comes from the browser and needs no stored setting.
 
-Only selected remote calendars have rows. The Personal calendar exists independently of accounts. Store coverage as a `WindowDates` value plus its resolved instant bounds. Missing success or coverage means the calendar has never completed a refresh. Never persist credentials, page URLs or provider response bodies.
+Only selected remote calendars have rows. The Personal calendar exists independently of accounts. Store coverage as a `WindowDates` value plus its resolved instant bounds. Missing success or coverage means the calendar has never completed a refresh. Keep access tokens, page URLs and provider response bodies out of IndexedDB. The Google connection includes a non-exportable key for [restoring the tab session](sync.md#connect-an-account).
 
 ### Reading a range
 

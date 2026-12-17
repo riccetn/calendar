@@ -63,7 +63,7 @@ export function loadIdentity(): Promise<OAuth> {
   return loading
 }
 
-// Invoke directly in the click handler. No token is written to storage.
+// Invoke directly in the click handler. Only a confirmed selection can save the session.
 export function authorize(auth: OAuth, clientId: string): Promise<Session> {
   return new Promise((resolve, reject) => {
     if (!validClientId(clientId)) throw Error('Enter a valid Google web client ID.')
