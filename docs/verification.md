@@ -36,6 +36,8 @@ Use a fixed clock for date tests. Run pure mapping and overlap tests in TypeScri
 | Fail page two, abort a transaction after deleting old rows, or exceed the size limit | Each failure retains the old events, coverage and success timestamp. A later successful empty response clears only that calendar. |
 | Disconnect during refresh, reconnect, then release the old response | No stale account data returns. Personal and unrelated imports remain intact. |
 | Change accounts during reauthorization | The new subject cannot overwrite or read through the old connection. |
+| Reload the same tab after Google sync, then use Sync now and reload again | Both reloads restore valid access without a popup or calendar picker. Expiry stays unchanged. |
+| Reject the restored Google token with HTTP 401, then reload | Reconnect Google is available, cached events remain visible and the tab has discarded the rejected token. |
 | Simulate 401, 403, 429 and offline recovery | Follow the [recovery table](sync.md). Never open a popup without a user action or retry during a cooldown. |
 | Attempt to drag, delete, edit or RSVP to an import using mouse and keyboard | No command is offered. A forged local update targeting only a remote ID fails. |
 | Inspect outbound calendar API traffic, including pagination | Only GET reaches the documented calendar collections, apart from browser-managed CORS preflights. Reject unexpected hosts, redirects and credential-bearing URLs. Authentication traffic is checked separately. |
@@ -50,7 +52,7 @@ Run this once for Google, once for Outlook.com and once for a Microsoft 365 work
 2. Connect in the app. Check the consent prompt and granted calendar permissions against the [request contract](sync.md). Decline once to check that Personal remains usable. Approve on retry and select just the test calendar.
 3. Compare each occurrence and trip date with the provider. Repeat in a distant display zone. Check both edges of the coverage window. Confirm no event request targets the unselected calendar.
 4. Change an event and remove another in the provider. Refresh in the app. Confirm that both changes appear. Add a local event and verify the provider remains unchanged.
-5. Expire the session, reconnect, then disconnect offline. Reload and verify the cached account is gone. Check IndexedDB, local storage, Cache Storage and logs for residual event payloads or credentials.
+5. Expire the session, reconnect, then disconnect offline. Reload and verify the cached account is gone. Check IndexedDB, session storage, local storage, Cache Storage and logs for residual event payloads or credentials.
 
 ## Usability and performance
 

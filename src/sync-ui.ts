@@ -3,7 +3,7 @@ import { modal, show } from './dialogs.js'
 import { add, format, providerNames } from './model.js'
 import type { View } from './model.js'
 import { displayTime, outsideWindow, refreshPeriod, SyncError, syncWindow, when } from './sync.js'
-import type { Calendar, Provider, Session, Snapshot } from './sync.js'
+import type { Calendar, Connection, Provider, Session, Snapshot } from './sync.js'
 import { readConnection, replaceConnection } from './store.js'
 
 const dayLabel = (d: string) => format(d, { day: 'numeric', month: 'short', year: 'numeric' })
@@ -36,7 +36,7 @@ export function sourceRow(cal: Calendar, name: string, hidden: Set<string>, redr
 }
 
 export async function setupSync(provider: Provider, db: IDBDatabase, redraw: () => void) {
-  const { id, title, identity, listCalendars, download } = provider
+  const { id, title, identity, listCalendars, download, sessionCache } = provider
   const name = providerNames[id]
   const message = (error: unknown) =>
     error instanceof SyncError
@@ -55,14 +55,20 @@ export async function setupSync(provider: Provider, db: IDBDatabase, redraw: () 
   const channel =
     typeof BroadcastChannel === 'function' ? new BroadcastChannel('calendar-' + id + '-v3') : undefined
   let account = await readConnection(db, id)
-  let session: Session | undefined
+  let session = await sessionCache?.restore(account)
   let task: AbortController | undefined
   let warning = ''
   let nextAttempt = 0
-  let lastCheck = 0
+  let lastCheck = session && account ? Math.min(...account.calendars.map((cal) => cal.synced)) : 0
+
+  function clearSession() {
+    session?.dispose?.()
+    session = undefined
+    sessionCache?.clear()
+  }
 
   function authorized() {
-    if (session && !session.renew && session.expires <= Date.now()) session = undefined
+    if (session && !session.renew && session.expires <= Date.now()) clearSession()
     return session
   }
 
@@ -97,8 +103,7 @@ export async function setupSync(provider: Provider, db: IDBDatabase, redraw: () 
     task?.abort()
     task = undefined
     if (current?.subject !== account?.subject || current?.clientId !== account?.clientId) {
-      session?.dispose?.()
-      session = undefined
+      clearSession()
       hidden.clear()
     }
     account = current
@@ -118,8 +123,7 @@ export async function setupSync(provider: Provider, db: IDBDatabase, redraw: () 
       return
     task?.abort()
     task = undefined
-    session?.dispose?.()
-    session = undefined
+    clearSession()
     try {
       await replaceConnection(db, id, account)
       account = undefined
@@ -195,6 +199,10 @@ export async function setupSync(provider: Provider, db: IDBDatabase, redraw: () 
         'This browser will keep copies from 30 days ago through 90 days ahead. They stay visible after sign-out until you disconnect.',
       ),
     )
+    if (id === 'google')
+      modal.append(
+        el('p', 'secondary', 'This tab stays connected across reloads until Google access expires.'),
+      )
     const saved = account?.clientId || configured
     const input = el('input')
     input.value = saved
@@ -302,7 +310,7 @@ export async function setupSync(provider: Provider, db: IDBDatabase, redraw: () 
           return
         }
         modal.close()
-        if (session !== active) session?.dispose?.()
+        if (session !== active) clearSession()
         session = active
         void sync(clientId, subject, chosen)
       })
@@ -326,6 +334,10 @@ export async function setupSync(provider: Provider, db: IDBDatabase, redraw: () 
       modal.append(list, apply)
     } catch (e) {
       if (active !== session) active.dispose?.()
+      else if (!signal.aborted && e instanceof SyncError && e.status === 401) {
+        clearSession()
+        paint()
+      }
       if (!signal.aborted && progress.isConnected) {
         progress.className = 'error'
         progress.textContent = message(e)
@@ -338,10 +350,7 @@ export async function setupSync(provider: Provider, db: IDBDatabase, redraw: () 
 
   function noteFailure(e: unknown) {
     if (e instanceof SyncError) {
-      if (e.status === 401) {
-        session?.dispose?.()
-        session = undefined
-      }
+      if (e.status === 401) clearSession()
       nextAttempt = Math.max(nextAttempt, e.retryAt)
     }
     warning = message(e)
@@ -386,16 +395,18 @@ export async function setupSync(provider: Provider, db: IDBDatabase, redraw: () 
         }
       }
       signal.throwIfAborted()
-      const next = calendars.length
+      const next: Connection | undefined = calendars.length
         ? { clientId, subject, calendars, revision: crypto.randomUUID() }
         : undefined
+      if (next && previous?.sessionKey) next.sessionKey = previous.sessionKey
+      const saveSession =
+        next && !checkAccess && authorized() ? await sessionCache?.prepare(next, active) : undefined
+      signal.throwIfAborted()
       await replaceConnection(db, id, previous, next)
       if (signal.aborted) return
       account = next
-      if (!account) {
-        session?.dispose?.()
-        session = undefined
-      }
+      if (!account) clearSession()
+      else if (saveSession && active === authorized()) saveSession()
       channel?.postMessage('changed')
     } catch (e) {
       if (signal.aborted) return
@@ -436,6 +447,7 @@ export async function setupSync(provider: Provider, db: IDBDatabase, redraw: () 
   window.addEventListener('online', tick)
   setInterval(tick, 60000)
   paint()
+  if (session) tick()
 
   return (key: string, view: View) => {
     const shown = account?.calendars.filter((cal) => !hidden.has(cal.id)) ?? []

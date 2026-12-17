@@ -21,7 +21,9 @@ Register separate public browser clients for development and production. Enable 
 
 Set Google's `include_granted_scopes` to false. Check that the calendar scopes were granted before reading. Use dedicated client registrations without calendar write grants. Do not request Graph application permissions, mail access or shared-calendar write access. Limit Outlook to calendars readable through the delegated permission. Tenant policies may block consent.
 
-Keep Google tokens in memory and configure MSAL with `memoryStorage` and the popup flow. A reload can require sign-in again. Verify the provider and subject before associating a new token with an existing account. A different subject starts a separate connection after confirmation. Use a user-chosen label for each connection so an email scope is unnecessary.
+Verify the provider and subject before associating a new token with an existing account. Require disconnect before switching accounts. Configure MSAL with `memoryStorage` and the popup flow.
+
+For Google, save the access token and its original expiry in `sessionStorage` only after a confirmed calendar selection commits. Encrypt them with AES-GCM using a fresh IV, the client ID and verified subject as authenticated data, and a non-exportable key stored with the connection in IndexedDB. Preserve the key across snapshot revisions. On reload, restore only an unexpired session that decrypts for this connection. This works offline without loading the sign-in library. Same-origin scripts can still use the key. If session storage is unavailable, continue in memory. Discard the tab session on expiry, HTTP 401, an unreadable entry or disconnect. Deleting the connection also removes its key.
 
 ## Request contract
 
