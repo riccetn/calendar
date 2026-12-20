@@ -25,6 +25,7 @@ jobs:
       - run: npm test
         env:
           OUTLOOK_CLIENT_ID: ${{ vars.OUTLOOK_CLIENT_ID }}
+          GOOGLE_MAPS_EMBED_KEY: ${{ vars.GOOGLE_MAPS_EMBED_KEY }}
           GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

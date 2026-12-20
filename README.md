@@ -6,6 +6,14 @@
 
 The calendar uses TypeScript, the DOM and CSS Grid. The core has zero runtime dependencies. Connecting Google loads Google Identity Services directly from Google. Connecting Outlook loads Microsoft's sign-in library (MSAL) and a time zone table derived from Unicode CLDR from this site. Close older Calendar tabs if a database upgrade is waiting.
 
+## Event maps
+
+Personal and imported events with a location offer Google Maps search and directions without a key. Common online meeting labels and URLs are skipped. Selecting a link or **Show map** sends the location to Google. Check the result for ambiguous place names.
+
+To enable **Show map**, [enable Maps Embed API](https://developers.google.com/maps/documentation/embed/get-started) in a Google Cloud project with billing. Create a separate browser API key, restrict it to **Maps Embed API** and allow only your website origins (for example `https://riccetn.github.io/*`). The key is visible in the built HTML. Never use an OAuth secret or server key.
+
+Set `GOOGLE_MAPS_EMBED_KEY` in GitHub **Settings → Secrets and variables → Actions → Variables** and rerun the deployment workflow. For local builds set the same environment variable before `npm run build` and allow your development origin on a separate development key.
+
 ## Optional Cloudflare Worker
 
 Calendar works as a standalone static site. To read Outlook ICS links blocked by CORS or renew Google access automatically, [deploy your own Calendar server](docs/server.md). In the sidebar, open **Calendar server**, enter the Worker address and server key, and choose **Check and save**. You can keep using GitHub Pages with the same local calendars.
