@@ -15,6 +15,17 @@ if (clientId) {
   )
 }
 
+// This browser key must be restricted to Maps Embed API and the deployed origins.
+const mapsKey = process.env.GOOGLE_MAPS_EMBED_KEY?.trim()
+if (mapsKey) {
+  if (!/^[a-zA-Z0-9_-]+$/.test(mapsKey)) throw Error('Invalid Maps Embed key')
+  const html = await readFile('dist/index.html', 'utf8')
+  await writeFile(
+    'dist/index.html',
+    html.replace('name="maps-embed-key" content=""', 'name="maps-embed-key" content="' + mapsKey + '"'),
+  )
+}
+
 // Serve the pinned MSAL browser and popup bridge scripts locally.
 const azure = 'node_modules/@azure/msal-browser/'
 await copyFile(azure + 'lib/msal-browser.min.js', 'dist/msal-browser.min.js')

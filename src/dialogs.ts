@@ -1,6 +1,7 @@
 import { providerNames, add, clock, fullDay, stamp } from './model.js'
 import type { ImportedItem, Item } from './model.js'
 import { button, el, get, icon, iconButton } from './dom.js'
+import { eventMap } from './maps.js'
 
 export const modal = get<HTMLDialogElement>('modal')
 export function show(title: string) {
@@ -47,7 +48,7 @@ export function importedDetails(item: ImportedItem) {
     (start !== end ? ' – ' + date(end) : '') +
     (item.allDay ? ' · All day' : (start === end ? ' – ' : ' · ') + clock(item.end))
   modal.append(source, el('p', '', span))
-  if (item.location) modal.append(el('p', '', item.location))
+  if (item.location) modal.append(el('p', '', item.location), eventMap(item.location))
   modal.append(
     el(
       'p',
@@ -186,7 +187,13 @@ export function editor(
       notes: text.value.trim(),
     })
   }
-  form.append(cal, title.wrap, whole, dates, location.wrap, notes, message, actions)
+  let map = eventMap(location.input.value)
+  location.input.oninput = () => {
+    const next = eventMap(location.input.value)
+    map.replaceWith(next)
+    map = next
+  }
+  form.append(cal, title.wrap, whole, dates, location.wrap, map, notes, message, actions)
   modal.append(form)
   title.input.focus()
 }
