@@ -10,7 +10,9 @@ import { setupFeeds } from './ics-ui.js'
 import { serverSettings } from './server-ui.js'
 import { setupSync } from './sync-ui.js'
 import { openStore, readAll, writePersonal } from './store.js'
+import { installTheme } from './shared-ui.js'
 
+installTheme('calendar-theme')
 const mobile = matchMedia('(max-width: 720px)')
 const compact = matchMedia('(max-width: 1030px)')
 const side = get('sidebar')
@@ -205,6 +207,8 @@ for (const b of document.querySelectorAll<HTMLButtonElement>('[data-action]')) {
     name === 'prev' ||
     name === 'next' ||
     name === 'new' ||
+    name === 'server' ||
+    name === 'info' ||
     (name === 'drawer' && b.classList.contains('icon'))
   )
     b.prepend(icon(name))

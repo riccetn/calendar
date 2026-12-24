@@ -172,7 +172,8 @@ export function month(key: string, items: Item[], actions: Actions) {
     if (d.slice(0, 7) !== key.slice(0, 7)) cell.classList.add('outside')
     if (d === today()) cell.classList.add('today')
     const n = button(num(d), 'date-number', () => actions.pick(d))
-    n.setAttribute('aria-label', fullDay(d) + ', ' + list.length + ' events')
+    const count = list.length === 1 ? '1 event' : list.length + ' events'
+    n.setAttribute('aria-label', fullDay(d) + ', ' + count)
     if (d === today()) n.setAttribute('aria-current', 'date')
     cell.append(n)
     const compact = matchMedia('(max-width: 720px)').matches
@@ -184,11 +185,7 @@ export function month(key: string, items: Item[], actions: Actions) {
     }
     if (list.length > maximum)
       cell.append(
-        button(
-          compact ? String(list.length) + ' events' : '+' + (list.length - maximum) + ' more',
-          'more',
-          () => actions.pick(d),
-        ),
+        button(compact ? count : '+' + (list.length - maximum) + ' more', 'more', () => actions.pick(d)),
       )
     cell.onclick = (e) => {
       if (e.target === cell) {

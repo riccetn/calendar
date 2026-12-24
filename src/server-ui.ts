@@ -29,7 +29,7 @@ export function serverSettings() {
       status.textContent = 'Could not clear the server settings. Check site storage.'
     }
   })
-  const connect = button('Check and save', 'solid primary', async () => {
+  const connect = button('Check and save', 'btn primary', async () => {
     connect.disabled = remove.disabled = address.disabled = key.disabled = true
     status.textContent = 'Checking server…'
     status.className = 'secondary'

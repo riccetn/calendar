@@ -1,10 +1,10 @@
 # Calendar
 
-[Open Calendar](https://riccetn.github.io/calendar/) to start with an empty Personal calendar. Create, edit and delete events in Week, Month or Agenda. Times use your device’s local clock. The light and dark themes follow your browser preference.
+[Open Calendar](https://riccetn.github.io/calendar/) to start with an empty Personal calendar. Create, edit and delete events in Week, Month or Agenda. Times use your device’s local clock. Calendar follows your device’s theme by default. Choose **System**, **Light** or **Dark** at the bottom of the sidebar or the **Calendars** drawer. The browser remembers your choice for Calendar.
 
 **Personal events stay in IndexedDB in this browser profile on this device.** Clearing site data removes them. There is no server backup or cross-device sync for Personal. You can also subscribe to multiple iCalendar links and connect one Google account and one Outlook account for read-only sync.
 
-The calendar uses TypeScript, the DOM and CSS Grid. The core has zero runtime dependencies. Connecting Google loads Google Identity Services directly from Google. Connecting Outlook loads Microsoft's sign-in library (MSAL) and a time zone table derived from Unicode CLDR from this site. Close older Calendar tabs if a database upgrade is waiting.
+The calendar uses TypeScript, the DOM and CSS Grid. The core uses a locally served theme module shared with Audiobook Catalog. Connecting Google loads Google Identity Services directly from Google. Connecting Outlook loads Microsoft's sign-in library (MSAL) and a time zone table derived from Unicode CLDR from this site. Close older Calendar tabs if a database upgrade is waiting.
 
 ## Repeating Personal events
 
@@ -126,6 +126,12 @@ python3 -m http.server 3000 --directory dist
 
 Open [localhost:3000](http://localhost:3000). `npm test` compiles the app and runs the calendar tests. Run `npm run build` after edits to refresh the static files in `dist/`. Any static HTTP server can serve this directory.
 
+## Shared UI
+
+Calendar and Audiobook Catalog use the same `@riccetn/shared-ui` package for the palette, Inter text, Archivo headings, sidebar, controls and theme switch. The build copies the fonts and licenses into `dist/fonts/` and writes the shared styles to `dist/theme.css`. The [calendar stylesheet](public/calendar.css) adds the date grids, event colors and responsive layout.
+
+The package is pinned in `vendor/` so this repository builds independently. Edit shared components in the `shared-ui` repository. With a sibling checkout, run `npm install --no-save --ignore-scripts ../shared-ui` to preview edits, then rebuild. Use `npm ci` to restore the pinned version.
+
 ## Development tools
 
 - Run `npm run lint` to check TypeScript and Node.js files with ESLint. Use `npm run lint:fix` to apply automatic fixes.
@@ -147,6 +153,6 @@ These design documents and their mockups include planned features such as offlin
 | [Using the calendar](docs/experience.md) | Desktop and mobile layouts, editing, calendar selection, accessibility and offline states |
 | [Browser architecture](docs/architecture.md) | Native APIs, TypeScript contracts, IndexedDB transactions and concurrent changes |
 | [DOM rendering](docs/rendering.md) | HTML structure, rendering example, event handling and focus preservation |
-| [Theme stylesheet](docs/theme.css) | Browser-selected colors for the calendar, controls, events and keyboard focus |
+| [Shared UI](#shared-ui) | Styles, fonts and the theme switch shared with Audiobook Catalog |
 | [Read-only sync](docs/sync.md) | Google and Microsoft permissions, requests, recurrence, refresh and recovery |
 | [Implementation and acceptance tests](docs/verification.md) | Delivery sequence, provider checks and failure scenarios |

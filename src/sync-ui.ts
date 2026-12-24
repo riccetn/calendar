@@ -237,7 +237,7 @@ export async function setupSync(provider: Provider, db: IDBDatabase, redraw: () 
     const error = el('p', 'error')
     error.setAttribute('role', 'alert')
     const caption = 'Continue with ' + (id === 'outlook' ? 'Microsoft' : name)
-    const connect = button(caption, 'primary solid', () => {})
+    const connect = button(caption, 'btn primary', () => {})
     modal.append(help, error, connect)
     let attempt = 0
     async function prepare() {
@@ -322,7 +322,7 @@ export async function setupSync(provider: Provider, db: IDBDatabase, redraw: () 
           },
           { once: true },
         )
-      const apply = button('Sync selected', 'primary solid', () => {
+      const apply = button('Sync selected', 'btn primary', () => {
         const chosen = available.filter((c) => selected.has(c.id))
         if (!chosen.length) return
         if (account?.revision !== before) {

@@ -17,6 +17,7 @@
     "@azure/msal-browser": "5.31.2",
     "@cloudflare/vite-plugin": "2.0.3",
     "@eslint/js": "10.0.1",
+    "@riccetn/shared-ui": "file:vendor/riccetn-shared-ui-1.0.0.tgz",
     "cf": "1.1.0",
     "cldr-core": "49.0.0",
     "eslint": "10.17.0",

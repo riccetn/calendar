@@ -200,10 +200,10 @@ export function editor(
   message.setAttribute('role', 'alert')
   const submit = el(
     'button',
-    'primary solid',
+    'btn primary',
     item?.repeat ? 'Save series' : item ? 'Save changes' : 'Save event',
   )
-  const cancel = button('Cancel', 'plain', () => modal.close())
+  const cancel = button('Cancel', '', () => modal.close())
   actions.append(cancel, submit)
   async function commit(value: PersonalEvent, remove = false) {
     try {

@@ -115,7 +115,7 @@ export async function setupFeeds(db: IDBDatabase, redraw: () => void) {
     help.target = '_blank'
     help.rel = 'noopener noreferrer'
     const actions = el('div', 'dialog-actions')
-    const submit = button(feed ? 'Save changes' : 'Subscribe', 'solid primary', () => void apply(false))
+    const submit = button(feed ? 'Save changes' : 'Subscribe', 'btn primary', () => void apply(false))
     const remove = button('Unsubscribe', 'danger', () => {
       if (
         confirm(

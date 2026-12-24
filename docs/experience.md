@@ -6,9 +6,9 @@ A user checking Wednesday should see that the dentist appointment belongs to thi
 
 ## Light and dark themes
 
-The browser chooses the theme. A change to its appearance setting updates the calendar immediately, including any open editor. The focused date, scroll position and unsaved text stay in place. If the browser reports no preference, use light colors.
+Choose System, Light or Dark in the sidebar or Calendars drawer. System follows changes to the device setting, even with an editor open. The focused date, scroll position and unsaved text stay in place.
 
-Use dark navy surfaces and pale text in dark mode. Keep Personal purple, Google green and Outlook blue across themes. Pair each event color with a matching readable label and keep locks visible. Preserve browser high-contrast settings and the distinction between today, a selected date and keyboard focus.
+Calendar uses the same warm grays, vermilion accent, Inter text and Archivo headings as Audiobook Catalog. Personal events use vermilion, Google uses green, Outlook uses blue and iCalendar subscriptions use amber. The layout sketches below show the earlier colors.
 
 ## Week on desktop
 
@@ -23,7 +23,7 @@ Use dark navy surfaces and pale text in dark mode. Keep Personal purple, Google 
 
 **Month.** Show all-day items first, then timed events. Display up to three rows per date where space permits. A “+3 more” button opens that date in Agenda. Selecting an empty date focuses it for New event.
 
-**Source key.** Purple indicates Personal, green Google and blue Outlook in the examples. The sidebar pairs each calendar name with its source. Use a lock on imported cards, and include provider and read-only state in their accessible names. Allow a local color preference per calendar.
+**Source key.** The sidebar pairs each calendar name with its source. Use a lock on imported cards, and include provider and read-only state in their accessible names. Allow a local color preference per calendar.
 
 ## Agenda on a phone
 

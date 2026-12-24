@@ -2,14 +2,14 @@
 
 [Design guide](../README.md) · [Provider protocol](sync.md) · [Acceptance tests](verification.md)
 
-Serve static HTML, CSS and JavaScript over HTTPS. The only required development dependency is the TypeScript compiler. Run `tsc` with strict checking, target ES2022, preserve ES modules and include the DOM types. Use relative imports ending in `.js` in the TypeScript source. Emit to a public assets directory and load the entry point with `<script type="module" src="./assets/main.js"></script>`. Static hosting needs no bundler, package resolver or application server.
+Serve static HTML, CSS and JavaScript over HTTPS. Install the pinned dependencies with `npm ci`. Run `tsc` with strict checking, target ES2022, preserve ES modules and include the DOM types. Use relative imports ending in `.js` in the TypeScript source. Emit to a public assets directory and load the entry point with `<script type="module" src="./assets/main.js"></script>`. Static hosting needs no bundler, package resolver or application server.
 
 ## Browser APIs
 
 | Responsibility | Implementation |
 | --- | --- |
 | Views | Semantic HTML, [direct DOM updates](rendering.md), CSS Grid and media queries |
-| Appearance | [CSS custom properties](theme.css) with `prefers-color-scheme` and `color-scheme` for native controls |
+| Appearance | [Shared UI](../README.md#shared-ui) with CSS custom properties, `light-dark()` and `color-scheme` for native controls |
 | State | A typed object per tab for view, focus date and filters. Plain functions handle navigation and invalidate affected views. |
 | Storage | `indexedDB.open`, native transactions, `IDBKeyRange` and cursors. Generate local keys with `crypto.randomUUID()`. |
 | Time | Native `Temporal` for named-zone arithmetic, `Intl.DateTimeFormat` for localized dates, ISO week numbers and a 24-hour clock |
@@ -92,7 +92,7 @@ Open `calendar` on a stable origin. Use array keys for compound identity to avoi
 | `imports` | `[calendarId, occurrenceId]` | Imported record, indexes on `calendarId`, `[calendarId, span.endMs]` and `[calendarId, span.until]` |
 | `preferences` | `key` | View, display zone, local visibility and color |
 
-Store calendar color choices as palette names such as `purple`, `green` and `blue`. CSS resolves their current shades. The active theme comes from the browser and needs no stored setting.
+Calendar derives event colors from shared CSS custom properties. The theme switch stores an explicit choice under `calendar-theme` in localStorage. Selecting System removes the key. Other Calendar tabs follow storage changes.
 
 Only selected remote calendars have rows. The Personal calendar exists independently of accounts. Store coverage as a `WindowDates` value plus its resolved instant bounds. Missing success or coverage means the calendar has never completed a refresh. Keep access tokens, page URLs and provider response bodies out of IndexedDB. The Google connection includes a non-exportable key for [restoring the tab session](sync.md#connect-an-account).
 

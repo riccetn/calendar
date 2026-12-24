@@ -1,7 +1,16 @@
 import { cp, copyFile, readFile, writeFile } from 'node:fs/promises'
+import { copyAssets, stylesheet, themeHead, themeSwitch } from '@riccetn/shared-ui'
 
 await cp('public', 'dist', { recursive: true })
-await copyFile('docs/theme.css', 'dist/theme.css')
+copyAssets('dist')
+await writeFile('dist/theme.css', stylesheet)
+const page = await readFile('public/index.html', 'utf8')
+await writeFile(
+  'dist/index.html',
+  page
+    .replace('<!-- theme-head -->', themeHead('calendar-theme'))
+    .replace('<!-- theme-switch -->', themeSwitch),
+)
 
 // A browser OAuth client ID is public. Never embed credentials or tokens.
 const clientId = process.env.GOOGLE_CLIENT_ID?.trim()

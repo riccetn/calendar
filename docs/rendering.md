@@ -4,18 +4,13 @@
 
 Use one HTML document. Keep the toolbar, sidebar, main view container, status region and editor in the document for the life of the tab. Each view is a TypeScript function that updates a specific element. The DOM holds focus, scroll position and unsaved form input. IndexedDB holds committed events.
 
-## Browser-selected theme
+## Shared theme
 
-Put the color scheme declaration early in the document head, before styles and scripts. Copy the [theme stylesheet](theme.css) to the same origin as the app and include it in the offline asset cache.
+The [build](../build.mjs) renders `themeHead('calendar-theme')` before the stylesheets and `themeSwitch` in the sidebar. The [shared UI](../README.md#shared-ui) provides `theme.css`, `shared-ui.js` and the local fonts. The app loads `calendar.css` last. Call `installTheme('calendar-theme')` once from the main module. The sidebar moves into the drawer on narrow screens with its listeners intact.
 
-```html
-<meta name="color-scheme" content="light dark">
-<link rel="stylesheet" href="./assets/theme.css">
-```
+System follows the device through CSS. Light and Dark set `data-theme` on the root, so native controls and the rest of the page change together. The theme switch works for the open page even when the browser blocks storage.
 
-The stylesheet defines light defaults and replaces the palette under `@media (prefers-color-scheme: dark)`. The root `color-scheme` keeps native inputs, scrollbars and form controls consistent with the chosen palette. CSS handles live changes without a JavaScript listener, DOM updates or database writes.
-
-Give each event button the `event` class and set `data-color` to its calendar's palette name. Use purple as the fallback. Use `currentColor` for lock icons and the current-time line. Mark today's date button with `aria-current="date"` and style focus independently with `:focus-visible`. Allow forced colors to take precedence.
+Event buttons use the `event` class. Personal events use the shared accent. Imported events set `data-color` to `green`, `blue` or `amber`. Mark today with `aria-current="date"` and use `:focus-visible` for keyboard focus.
 
 ## Page structure
 
@@ -60,7 +55,7 @@ function renderDay(
     const button = document.createElement("button")
     button.type = "button"
     button.className = "event"
-    button.dataset.color = { local: "purple", google: "green", outlook: "blue" }[entry.source]
+    if (entry.source !== "local") button.dataset.color = { google: "green", outlook: "blue" }[entry.source]
     button.dataset.key = eventKey(entry)
     button.textContent = label(entry)
     if (button.dataset.key === focusedKey) restore = button
