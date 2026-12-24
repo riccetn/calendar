@@ -43,7 +43,7 @@ Drag the body of a Personal event in Week to move it. Drag the top or bottom edg
 3. **Save.** Require a nonblank title and positive duration. For all-day events show an inclusive last day and store the following date as the exclusive end. Explain invalid or repeated local times inline. Keep the form open with its values on any error. Close and announce “Saved on this device” only after the transaction commits.
 4. **Open an event.** Show date, time, zone, calendar and location when available. Local details offer Edit and Delete. Confirm deletion by title and date. Imported details say “Read only · Change this event in Outlook” or the Google equivalent, with the last successful refresh. Omit change, delete, drag, resize and RSVP actions for imports.
 
-The first release creates single local events. It displays repeating provider events as individual occurrences. Invitations, local repeat rules and cross-device replication are outside this release.
+Personal events can repeat daily, weekly, monthly or yearly. The first date determines the weekday and monthly choices, including numbered weekdays and the last weekday of its kind. The optional repeat end date includes starts on that day. Open a repeating event to change one occurrence, or choose **Edit series** to work from the original start date. Drag and resize affect only one occurrence. Repeating provider events remain read only.
 
 ## Manage calendars
 

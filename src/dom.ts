@@ -20,6 +20,7 @@ export const paths = {
   drawer: 'M3 5h18M3 12h18M3 19h18',
   lock: 'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3',
   calendar: 'M3 5h18v16H3z M7 3v4m10-4v4M3 10h18',
+  repeat: 'M16 2l4 4-4 4M20 6H8a5 5 0 0 0-5 5m5 11-4-4 4-4m-4 4h12a5 5 0 0 0 5-5',
   check: 'M5 12l5 5L20 6',
 }
 

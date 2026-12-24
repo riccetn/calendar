@@ -129,7 +129,9 @@ dialog::backdrop { background: #0e17395c }
 p { margin: 12px 0 }
 .field { display: block; min-width: 0; font-weight: 600; font-size: 13px }
 .field[hidden] { display: none }
-.field input,.field textarea { display: block; border: 1px solid var(--control-edge); background: var(--canvas); color: var(--text); font-weight: 400; border-radius: 8px; font-size: 16px; padding: 9px; margin: 5px 0 12px; width: 100%; min-width: 0; resize: vertical }
+.field input,.field textarea,.field select { display: block; border: 1px solid var(--control-edge); background: var(--canvas); color: var(--text); font-weight: 400; border-radius: 8px; font-size: 16px; padding: 9px; margin: 5px 0 12px; width: 100%; min-width: 0; resize: vertical }
+.series-summary { display: flex; align-items: center; gap: 8px; padding: 2px 12px; margin-bottom: 12px; border-radius: 8px; background: var(--panel) }
+.series-summary .link { margin-left: auto; flex: none }
 .all-check { gap: 7px; margin: 0 0 12px }
 .all-check input { width: 17px; height: 17px; margin: 0 }
 .date-fields { display: grid; grid-template-columns: 1.2fr 1fr; gap: 0 12px }

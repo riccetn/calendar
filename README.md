@@ -6,6 +6,14 @@
 
 The calendar uses TypeScript, the DOM and CSS Grid. The core has zero runtime dependencies. Connecting Google loads Google Identity Services directly from Google. Connecting Outlook loads Microsoft's sign-in library (MSAL) and a time zone table derived from Unicode CLDR from this site. Close older Calendar tabs if a database upgrade is waiting.
 
+## Repeating Personal events
+
+Set the start date and time, then choose **Repeat**. For a Friday meeting, pick the first Friday you want, set **Start time** to **14:00** and select **Every Friday**. For the first Sunday of each month, pick a first Sunday and select **Monthly on the first Sunday**.
+
+Leave **Repeat until** empty to continue indefinitely, or choose the last date on which an occurrence may start. Times stay on the local clock. Dates that don't exist, such as a fifth Sunday in some months, are skipped.
+
+Open an occurrence to change or delete just that date. Dragging and resizing also affect only that occurrence. Choose **Edit series** to change the schedule or delete the entire series.
+
 ## Event maps
 
 Personal and imported events with a location offer Google Maps search and directions without a key. Common online meeting labels and URLs are skipped. Selecting a link or **Show map** sends the location to Google. Check the result for ambiguous place names.
