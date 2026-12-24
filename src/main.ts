@@ -1,5 +1,6 @@
 import { add, changeMonth, date, first, format, fullDay, monday, range, today } from './model.js'
-import type { Item, View } from './model.js'
+import type { Item, PersonalEvent, View } from './model.js'
+import { personalEvents } from './repeat.js'
 import { button, el, get, icon, iconButton } from './dom.js'
 import { agenda, month, updateMarker, week, weekNumber } from './views.js'
 import { editor, importedDetails, info, modal } from './dialogs.js'
@@ -22,7 +23,7 @@ let key = today()
 let miniKey = key
 let view: View = mobile.matches ? 'agenda' : 'week'
 let db: IDBDatabase | undefined
-let items: Item[] = []
+let items: PersonalEvent[] = []
 const sources: Awaited<ReturnType<typeof setupSync>>[] = []
 let timer = 0
 
@@ -94,7 +95,7 @@ function navigate(d: string, next: View = view) {
   render()
 }
 
-function newEvent(d = key, minute?: number, item?: Item) {
+function newEvent(d = key, minute?: number, item?: PersonalEvent) {
   if (!db) return notify('Enable site storage to edit Personal events.')
   drawer.close()
   const now = new Date()
@@ -108,10 +109,12 @@ function newEvent(d = key, minute?: number, item?: Item) {
       items = await readAll(db!)
       if (!remove) personal.checked = true
       const target = value.start.slice(0, 10)
-      if (!remove && (target !== key || view === 'week')) {
+      const sameSeries =
+        item?.occurrence && value.repeat && item.occurrence.series.start.slice(0, 10) === target
+      if (!remove && !sameSeries && (target !== key || view === 'week')) {
         navigate(target)
         const event = Array.from(content.querySelectorAll<HTMLElement>('.event')).find(
-          (b) => b.dataset.id === value.id,
+          (b) => b.dataset.id === value.id && b.dataset.start === value.start,
         )
         event?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
       } else render(true)
@@ -132,7 +135,7 @@ const actions = {
       await writePersonal(db, value)
       items = await readAll(db)
       render(true)
-      notify('Event updated')
+      notify(value.occurrence ? 'Only this occurrence updated' : 'Event updated')
     } catch {
       notify('Unable to save the change. Check site storage.')
     }
@@ -143,7 +146,10 @@ const views = { week, month, agenda }
 function render(keepScroll = false) {
   const left = content.scrollLeft
   const old = content.querySelector('.hours, .agenda-list')?.scrollTop
-  const visible = [...(personal.checked ? items : []), ...sources.flatMap((events) => events(key, view))]
+  const visible = [
+    ...(personal.checked ? personalEvents(items, key, view) : []),
+    ...sources.flatMap((events) => events(key, view)),
+  ]
   get('period').textContent = period()
   choice.value = view
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-view]')) {

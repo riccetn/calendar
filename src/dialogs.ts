@@ -1,5 +1,6 @@
-import { providerNames, add, clock, fullDay, stamp } from './model.js'
-import type { ImportedItem, Item } from './model.js'
+import { providerNames, add, clock, daysBetween, fullDay, stamp } from './model.js'
+import type { ImportedItem, Pattern, PersonalEvent, Repeat } from './model.js'
+import { repeatOptions } from './repeat.js'
 import { button, el, get, icon, iconButton } from './dom.js'
 import { eventMap } from './maps.js'
 
@@ -26,6 +27,11 @@ export function info() {
       'Personal events stay in this browser. Clearing site data removes them. Google, Outlook and iCalendar subscriptions are optional and read only. Disconnecting clears the imported copies on this device.',
     ),
     el('p', '', 'Times use your device’s local clock. Weeks start on Monday.'),
+    el(
+      'p',
+      '',
+      'Choose a start date to see repeat options. Dragging a repeating event changes just that occurrence. Open it and choose Edit series to change all dates.',
+    ),
     el(
       'p',
       '',
@@ -90,16 +96,63 @@ function timeField(label: string, value: string) {
   return result
 }
 
+function repeatFields(start: HTMLInputElement, rule?: Repeat) {
+  const wrap = el('label', 'field', 'Repeat')
+  const select = el('select')
+  wrap.append(select)
+  const until = field('Repeat until (optional)', 'date', rule?.until ?? '')
+  until.input.max = start.max
+  function toggle() {
+    until.wrap.hidden = until.input.disabled = !select.value
+  }
+  function update(pattern = select.value) {
+    if (!start.value || !start.validity.valid) return
+    until.input.min = start.value
+    select.replaceChildren(new Option('Does not repeat', ''))
+    for (const [value, label] of Object.entries(repeatOptions(start.value))) {
+      select.add(new Option(label, value))
+    }
+    select.value = pattern === 'last' && !select.querySelector('[value="last"]') ? 'ordinal' : pattern
+    toggle()
+  }
+  update(rule?.pattern)
+  start.addEventListener('change', () => update())
+  select.onchange = toggle
+  function value(): Repeat | undefined {
+    if (!select.value) return
+    const repeat: Repeat = { pattern: select.value as Pattern }
+    if (until.input.value) repeat.until = until.input.value
+    return repeat
+  }
+  return { wrap, until: until.wrap, value }
+}
+
 export function editor(
   d: string,
   minute: number,
-  save: (item: Item, remove: boolean) => Promise<void>,
-  item?: Item,
+  save: (item: PersonalEvent, remove: boolean) => Promise<void>,
+  item?: PersonalEvent,
 ) {
-  show(item ? 'Edit event' : 'New event')
+  const series = item?.occurrence?.series
+  show(series ? 'Edit this occurrence' : item?.repeat ? 'Edit series' : item ? 'Edit event' : 'New event')
   const form = el('form')
   const cal = el('div', 'detail')
   cal.append(icon('calendar'), 'Personal · On this device')
+  form.append(cal)
+  if (series?.repeat) {
+    const summary = el('div', 'series-summary')
+    let dirty = false
+    form.oninput = () => (dirty = true)
+    summary.append(
+      icon('repeat'),
+      el('span', '', repeatOptions(series.start)[series.repeat.pattern]),
+      button('Edit series', 'link', () => {
+        if (!dirty || confirm('Discard changes to this occurrence and edit the series?'))
+          editor(d, minute, save, series)
+      }),
+    )
+    form.append(summary)
+  }
   const title = field('Title', 'text', item?.title ?? '')
   title.input.placeholder = 'Add a title'
   title.input.required = true
@@ -124,10 +177,12 @@ export function editor(
   }
   let previous = start.input.value
   start.input.onchange = () => {
-    if (end.input.value === previous || end.input.value < start.input.value)
-      end.input.value = start.input.value
+    if (!start.input.value || !start.input.validity.valid) return
+    const span = end.input.value ? Math.max(0, daysBetween(previous, end.input.value)) : 0
+    end.input.value = add(start.input.value, span)
     previous = start.input.value
   }
+  const repeat = series ? undefined : repeatFields(start.input, item?.repeat)
   function toggle() {
     for (const f of [from, to]) f.wrap.hidden = f.input.disabled = box.checked
     dates.classList.toggle('whole', box.checked)
@@ -143,10 +198,14 @@ export function editor(
   const actions = el('div', 'dialog-actions')
   const message = el('p', 'error')
   message.setAttribute('role', 'alert')
-  const submit = el('button', 'primary solid', item ? 'Save changes' : 'Save event')
+  const submit = el(
+    'button',
+    'primary solid',
+    item?.repeat ? 'Save series' : item ? 'Save changes' : 'Save event',
+  )
   const cancel = button('Cancel', 'plain', () => modal.close())
   actions.append(cancel, submit)
-  async function commit(value: Item, remove = false) {
+  async function commit(value: PersonalEvent, remove = false) {
     try {
       submit.disabled = true
       await save(value, remove)
@@ -158,7 +217,10 @@ export function editor(
   }
   if (item) {
     const del = button('Delete', 'danger', () => {
-      if (confirm('Delete “' + item.title + '” on ' + fullDay(item.start) + '?')) void commit(item, true)
+      const question = item.repeat
+        ? 'Delete the entire series “' + item.title + '”, including all edited occurrences?'
+        : 'Delete “' + item.title + '” on ' + fullDay(item.start) + (series ? ' only?' : '?')
+      if (confirm(question)) void commit(item, true)
     })
     actions.prepend(del)
   }
@@ -176,9 +238,23 @@ export function editor(
       message.textContent = 'The event must end after it starts.'
       return
     }
+    const rule = repeat?.value()
+    if (item?.repeat) {
+      if (!rule) {
+        if (!confirm('Stop repeating and keep only the event on ' + fullDay(startAt) + '?')) return
+      } else if (item.repeat.pattern === rule.pattern && item.start.slice(0, 10) === start.input.value) {
+        rule.exceptions = item.repeat.exceptions
+      } else if (
+        Object.keys(item.repeat.exceptions ?? {}).length &&
+        !confirm('Changing the schedule will reset all edited and skipped occurrences. Continue?')
+      )
+        return
+    }
     void commit({
       id: item?.id ?? 'personal-' + crypto.randomUUID(),
       source: 'personal',
+      ...(rule && { repeat: rule }),
+      ...(item?.occurrence && { occurrence: item.occurrence }),
       title: label,
       start: startAt,
       end: endAt,
@@ -193,7 +269,9 @@ export function editor(
     map.replaceWith(next)
     map = next
   }
-  form.append(cal, title.wrap, whole, dates, location.wrap, map, notes, message, actions)
+  form.append(title.wrap, whole, dates)
+  if (repeat) form.append(repeat.wrap, repeat.until)
+  form.append(location.wrap, map, notes, message, actions)
   modal.append(form)
   title.input.focus()
 }

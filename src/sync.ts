@@ -1,5 +1,5 @@
 import type { View } from './model.js'
-import { add, changeMonth, day, first, minutes, monday, pad, stamp, today } from './model.js'
+import { add, day, minutes, pad, stamp, today, viewWindow } from './model.js'
 import type { ImportedItem, ProviderName } from './model.js'
 import type { Server } from './server.js'
 
@@ -32,9 +32,8 @@ export function syncWindow(key = today()): WindowDates {
 }
 
 export function outsideWindow(window: WindowDates, key: string, view: View) {
-  const start = view === 'month' ? monday(first(key)) : view === 'week' ? monday(key) : key
-  const end = view === 'month' ? add(monday(add(first(changeMonth(key, 1)), -1)), 7) : add(start, 7)
-  return start < window.first || end > window.until
+  const visible = viewWindow(key, view)
+  return visible.first < window.first || visible.until > window.until
 }
 
 export const refreshPeriod = 15 * 60 * 1000

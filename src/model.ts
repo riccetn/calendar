@@ -19,7 +19,20 @@ export interface ImportedItem extends EventFields {
   startMs?: number
   endMs?: number
 }
-export type Item = (EventFields & { source: 'personal' }) | ImportedItem
+export type Pattern = 'daily' | 'weekly' | 'monthly' | 'ordinal' | 'last' | 'yearly'
+export interface Repeat {
+  pattern: Pattern
+  until?: string // Inclusive last start date
+  // Original start date → changed fields, or null for a skipped occurrence.
+  exceptions?: Record<string, Partial<Omit<EventFields, 'id'>> | null>
+}
+export interface PersonalEvent extends EventFields {
+  source: 'personal'
+  repeat?: Repeat
+  /** Present only on occurrences generated for display. */
+  occurrence?: { date: string; series: PersonalEvent }
+}
+export type Item = PersonalEvent | ImportedItem
 
 export const pad = (n: number) => String(n).padStart(2, '0')
 export const day = (date: Date) =>
@@ -50,6 +63,11 @@ export function changeMonth(key: string, offset: number) {
   return day(d)
 }
 export const range = (key: string, count: number) => Array.from({ length: count }, (_, i) => add(key, i))
+export function viewWindow(key: string, view: View) {
+  const start = view === 'month' ? monday(first(key)) : view === 'week' ? monday(key) : key
+  const until = view === 'month' ? add(monday(add(first(changeMonth(key, 1)), -1)), 7) : add(start, 7)
+  return { first: start, until }
+}
 export const format = (key: string, options: Intl.DateTimeFormatOptions) =>
   date(key).toLocaleDateString('en-US', options)
 export const fullDay = (key: string) => format(key, { weekday: 'long', month: 'long', day: 'numeric' })

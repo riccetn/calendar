@@ -1,6 +1,7 @@
 import type { Feed } from './ics.js'
 import { obsoleteIds } from './migration.js'
-import type { Item, ProviderName } from './model.js'
+import type { Item, PersonalEvent, ProviderName } from './model.js'
+import { changeOccurrence } from './repeat.js'
 import type { Connection } from './sync.js'
 
 const legacyName = 'riccetn-calendar-demo'
@@ -124,7 +125,7 @@ export function replaceConnection(
   })
 }
 
-export function readAll(db: IDBDatabase): Promise<Item[]> {
+export function readAll(db: IDBDatabase): Promise<PersonalEvent[]> {
   return new Promise((resolve, reject) => {
     const request = db.transaction('events').objectStore('events').getAll()
     request.onsuccess = () => resolve(request.result.filter((item: Item) => item.source === 'personal'))
@@ -137,9 +138,21 @@ export function writePersonal(db: IDBDatabase, item: Item, remove = false): Prom
     if (item.source !== 'personal' || !item.id.startsWith('personal-')) throw Error('Read only')
     const tx = db.transaction('events', 'readwrite')
     tx.oncomplete = () => resolve()
-    tx.onabort = () => reject(tx.error)
+    tx.onabort = () => reject(tx.error ?? Error('Series changed. Reload and try again.'))
     const store = tx.objectStore('events')
-    if (remove) store.delete(item.id)
+    if (item.occurrence) {
+      // Merge into the latest record so edits to other dates survive.
+      const read = store.get(item.id)
+      read.onsuccess = () => {
+        const series = read.result
+        if (series?.source !== 'personal' || !series.repeat) return tx.abort()
+        try {
+          store.put(changeOccurrence(series, item, remove))
+        } catch {
+          tx.abort()
+        }
+      }
+    } else if (remove) store.delete(item.id)
     else store.put(item)
   })
 }

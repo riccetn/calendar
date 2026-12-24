@@ -44,7 +44,10 @@ export function weekNumber(key: string, prefix = '') {
 function card(item: Item, style: string, actions: Actions) {
   const b = button('', 'event ' + style, () => actions.open(item))
   b.dataset.id = item.id
+  b.dataset.start = item.start
   b.title = item.title + ' · ' + timeLabel(item)
+  const repeating = item.source === 'personal' && item.occurrence
+  if (repeating) b.title += ' · Repeating event'
   if (item.source !== 'personal') {
     b.dataset.color = { google: 'green', outlook: 'blue', ics: 'amber' }[item.source]
     b.title += ' · ' + item.calendarName + ' · ' + providerNames[item.source] + ' · Read only'
@@ -54,6 +57,7 @@ function card(item: Item, style: string, actions: Actions) {
   if (style === 'timed' || style === 'agenda-entry') {
     const line = el('span', 'card-line')
     if (item.source !== 'personal') line.append(icon('lock'))
+    if (repeating) line.append(icon('repeat'))
     const source =
       item.source !== 'personal'
         ? item.calendarName + ' · ' + providerNames[item.source] + ' · Read only'
@@ -62,6 +66,7 @@ function card(item: Item, style: string, actions: Actions) {
     b.append(title, line)
   } else {
     if (item.source !== 'personal') b.append(icon('lock'))
+    if (repeating) b.append(icon('repeat'))
     if (!item.allDay) b.append(el('span', 'small-time', clock(item.start)))
     b.append(title)
   }
