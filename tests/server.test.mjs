@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { handle } from '../server/worker.ts'
-import { googleScopes } from '../dist/server-contract.js'
+import { googleScopes, googleWriteScopes } from '../dist/server-contract.js'
 import { checkServer, saveServer, serverOrigin } from '../dist/server.js'
 import { fetchFeed } from '../dist/ics.js'
 import { authorizeCode } from '../dist/google-server.js'
@@ -270,6 +270,36 @@ test('Google popup, encrypted tab restore and renewal verify identity before rea
   saveServer({ ...server, origin: 'https://different.example' })
   await assert.rejects(listCalendars(restored, signal), /Reconnect/)
   assert.equal(sent.length, 3)
+})
+
+test('Google write consent survives a tab reload and fails closed on a read-only renewal', async (t) => {
+  storage(t)
+  saveServer(server)
+  let write = true
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    const target = new URL(url)
+    if (target.hostname === 'openidconnect.googleapis.com') return Response.json({ sub: 'original' })
+    assert.equal(target.origin, server.origin)
+    return call(target.pathname.slice(5), JSON.parse(options.body), async () =>
+      Response.json({ ...grant, scope: (write ? googleWriteScopes : googleScopes).join(' ') }),
+    )
+  })
+  const auth = {
+    initCodeClient(options) {
+      assert.equal(options.scope, googleWriteScopes.join(' '))
+      return { requestCode: () => options.callback({ code: 'code' }) }
+    },
+  }
+  const session = await authorizeCode(auth, server, true)
+  const account = { subject: await identity(session, signal), clientId: server.google, googleWrite: true }
+  const commit = await prepareGoogleSession(account, session)
+  commit()
+  const restored = await restoreGoogleSession(account)
+  assert.ok(restored.googleWrite)
+  await restored.renew()
+  write = false
+  await assert.rejects(restored.renew(), /allow event editing/)
+  await assert.rejects(authorizeCode(auth, server, true), /allow event editing/)
 })
 
 test('a rejected Google request only retries once, even if the new token also fails', async (t) => {

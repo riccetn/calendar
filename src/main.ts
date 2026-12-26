@@ -1,4 +1,4 @@
-import { add, changeMonth, date, first, format, fullDay, monday, range, today } from './model.js'
+import { add, changeMonth, date, editable, first, format, fullDay, monday, range, today } from './model.js'
 import type { Item, PersonalEvent, View } from './model.js'
 import { personalEvents } from './repeat.js'
 import { button, el, get, icon, iconButton } from './dom.js'
@@ -9,6 +9,7 @@ import { outlook } from './outlook-ui.js'
 import { setupFeeds } from './ics-ui.js'
 import { serverSettings } from './server-ui.js'
 import { setupSync } from './sync-ui.js'
+import { SyncError } from './sync.js'
 import { openStore, readAll, writePersonal } from './store.js'
 import { installTheme } from './shared-ui.js'
 
@@ -26,7 +27,10 @@ let miniKey = key
 let view: View = mobile.matches ? 'agenda' : 'week'
 let db: IDBDatabase | undefined
 let items: PersonalEvent[] = []
-const sources: Awaited<ReturnType<typeof setupSync>>[] = []
+type Sync = Awaited<ReturnType<typeof setupSync>>
+const sources: Sync['events'][] = []
+let googleSync: Sync | undefined
+const changes = typeof BroadcastChannel === 'function' ? new BroadcastChannel('calendar-personal') : undefined
 let timer = 0
 
 function notify(text: string) {
@@ -97,7 +101,15 @@ function navigate(d: string, next: View = view) {
   render()
 }
 
-function newEvent(d = key, minute?: number, item?: PersonalEvent) {
+async function savePersonal(item: PersonalEvent, remove = false, before?: Item) {
+  await writePersonal(db!, item, remove, before?.source === 'personal' ? before : undefined)
+  items = await readAll(db!)
+  if (!remove) personal.checked = true
+  changes?.postMessage('changed')
+  googleSync?.personalChanged()
+}
+
+function newEvent(d = key, minute?: number, item?: Item) {
   if (!db) return notify('Enable site storage to edit Personal events.')
   drawer.close()
   const now = new Date()
@@ -106,23 +118,31 @@ function newEvent(d = key, minute?: number, item?: PersonalEvent) {
   editor(
     d,
     minute ?? start,
-    async (value, remove) => {
-      await writePersonal(db!, value, remove)
-      items = await readAll(db!)
-      if (!remove) personal.checked = true
+    async (value, remove, googleId) => {
+      if (googleId) {
+        if (!googleSync) throw new SyncError('Reconnect Google to save changes.')
+        await googleSync.save(googleId, value, remove, item?.source === 'google' ? item : undefined)
+      } else await savePersonal({ ...value, source: 'personal' }, remove, item)
       const target = value.start.slice(0, 10)
       const sameSeries =
-        item?.occurrence && value.repeat && item.occurrence.series.start.slice(0, 10) === target
+        item?.source === 'personal' &&
+        item.occurrence &&
+        value.repeat &&
+        item.occurrence.series.start.slice(0, 10) === target
       if (!remove && !sameSeries && (target !== key || view === 'week')) {
         navigate(target)
         const event = Array.from(content.querySelectorAll<HTMLElement>('.event')).find(
-          (b) => b.dataset.id === value.id && b.dataset.start === value.start,
+          (b) =>
+            b.dataset.id ===
+              (googleId && !item ? JSON.stringify(['google', googleId, value.id]) : value.id) &&
+            b.dataset.start === value.start,
         )
         event?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
       } else render(true)
-      notify(remove ? 'Event deleted' : 'Saved on this device')
+      notify(remove ? 'Event deleted' : googleId ? 'Saved to Google Calendar' : 'Saved on this device')
     },
     item,
+    googleSync?.options(item),
   )
 }
 
@@ -130,16 +150,22 @@ const actions = {
   pick: (d: string) => navigate(d, 'agenda'),
   create: newEvent,
   open: (item: Item) =>
-    item.source !== 'personal' ? importedDetails(item) : newEvent(item.start.slice(0, 10), undefined, item),
-  async drop(value: Item) {
-    if (!db || value.source !== 'personal') return notify('This event is read only.')
+    item.source !== 'personal' && !editable(item)
+      ? importedDetails(item)
+      : newEvent(item.start.slice(0, 10), undefined, item),
+  async drop(value: Item, original: Item) {
+    if (!db || !editable(value)) return notify('This event is read only.')
     try {
-      await writePersonal(db, value)
-      items = await readAll(db)
+      if (value.source === 'google' && original.source === 'google' && googleSync) {
+        await googleSync.save(value.calendarId, value, false, original)
+        return notify('Saved to Google Calendar')
+      }
+      if (value.source !== 'personal') return
+      await savePersonal(value, false, original)
       render(true)
       notify(value.occurrence ? 'Only this occurrence updated' : 'Event updated')
-    } catch {
-      notify('Unable to save the change. Check site storage.')
+    } catch (e) {
+      notify(e instanceof SyncError ? e.message : 'Unable to save the change. Check site storage.')
     }
   },
 }
@@ -253,9 +279,25 @@ try {
 }
 render()
 if (db) {
+  if (changes)
+    changes.onmessage = async () => {
+      if (!db) return
+      items = await readAll(db)
+      googleSync?.personalChanged()
+      render(true)
+    }
   for (const provider of [google, outlook]) {
     try {
-      sources.push(await setupSync(provider, db, () => render(true)))
+      const source = await setupSync(
+        provider,
+        db,
+        () => render(true),
+        async () => {
+          if (db) items = await readAll(db)
+        },
+      )
+      if (provider.id === 'google') googleSync = source
+      sources.push(source.events)
     } catch {
       get(provider.id).textContent = 'Could not load ' + provider.title + '. Reload to try again.'
     }

@@ -2,7 +2,7 @@
 
 [Open Calendar](https://riccetn.github.io/calendar/) to start with an empty Personal calendar. Create, edit and delete events in Week, Month or Agenda. Times use your device’s local clock. Calendar follows your device’s theme by default. Choose **System**, **Light** or **Dark** at the bottom of the sidebar or the **Calendars** drawer. The browser remembers your choice for Calendar.
 
-**Personal events stay in IndexedDB in this browser profile on this device.** Clearing site data removes them. There is no server backup or cross-device sync for Personal. You can also subscribe to multiple iCalendar links and connect one Google account and one Outlook account for read-only sync.
+**Personal events are saved in this browser profile.** You can [sync Personal with Google](#sync-personal-with-google) and edit Google events directly. Both features are optional. Clearing site data removes the local calendar. You can also connect one Outlook account and subscribe to multiple iCalendar links for read-only access.
 
 The calendar uses TypeScript, the DOM and CSS Grid. The core uses a locally served theme module shared with Audiobook Catalog. Connecting Google loads Google Identity Services directly from Google. Connecting Outlook loads Microsoft's sign-in library (MSAL) and a time zone table derived from Unicode CLDR from this site. Close older Calendar tabs if a database upgrade is waiting.
 
@@ -80,13 +80,29 @@ Uncheck a calendar to hide it. Use **Manage → Choose calendars** to remove ind
 
 ## Google Calendar
 
-Open **Connect Google Calendar** in the sidebar or the Calendars drawer. If the site already has a client ID, continue with Google, grant both calendar permissions, select the calendars you want and choose **Sync selected**. Otherwise, follow these steps first.
+Open **Connect Google Calendar** in the sidebar or the Calendars drawer. Access is read only by default. If the site already has a client ID, choose whether to enable editing, continue with Google, select the calendars you want and choose **Sync selected**. Otherwise, [set up a Google web client](#set-up-a-google-web-client) first.
+
+### Sync Personal with Google
+
+1. Check **Allow Google event editing and Personal sync** when connecting. If you already have a read-only connection, choose **Manage → Enable editing and Personal sync** or **Reconnect Google**.
+2. Choose **Continue with Google** and grant event access. Under **Sync Personal with Google**, choose one calendar you can edit. Leave this setting off if you only want to edit Google events directly.
+3. Choose **Sync selected** and confirm the calendar. **Two-way sync includes past and future events, locations and notes.** People with access to that Google calendar may see your Personal events.
+
+Create, edit or delete an event in either calendar to update both. Editable Google events appear once under **Personal** and stay available offline. Supported repeating events include skipped and moved dates. Invitations, events with guests, locked or special events and repeat rules Personal cannot represent stay in the Google view.
+
+The app syncs when you save a Personal event and about every 15 minutes while the tab is visible and connected. Choose **Sync now** for an immediate refresh. You can edit Personal offline. When you reconnect, independent changes merge automatically. If both sides changed the same field or one deleted an event the other edited, use **Review conflicts** to choose which version to keep.
+
+To stop, use **Manage → Choose calendars**, set **Sync Personal with Google** to **Off** and choose **Sync selected**. Stopping or disconnecting leaves events in both calendars. Events originally imported from Google sync only with their original account and calendar. Changing the destination keeps those events on this device and leaves previous Google copies in place.
+
+### Edit Google events directly
+
+With editing enabled, use the **Calendar** menu in **New event** to save directly to a writable Google calendar. Open an unlocked green event to change or delete it, or drag to move or resize it. Direct changes require an active connection. For a repeating Google event, changes apply to the selected occurrence. Manage the entire Google series, events with guests, and special or locked events in Google Calendar.
 
 ### Set up a Google web client
 
 1. In [Google Cloud Console](https://console.cloud.google.com/), select or create a project. Enable the [Google Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com) in that project.
 2. In [Google Auth Platform](https://console.cloud.google.com/auth/overview), choose **Get started** if prompted. Supply an app name, support email and contact email. For personal Gmail use **External**. While the app is in Testing, add your own account under [Audience → Test users](https://console.cloud.google.com/auth/audience).
-3. Under [Data Access](https://console.cloud.google.com/auth/scopes), add `openid`, `https://www.googleapis.com/auth/calendar.calendarlist.readonly` and `https://www.googleapis.com/auth/calendar.events.readonly`. Save the changes. Public distribution may require verification by Google.
+3. Under [Data Access](https://console.cloud.google.com/auth/scopes), add `openid`, `https://www.googleapis.com/auth/calendar.calendarlist.readonly` and `https://www.googleapis.com/auth/calendar.events.readonly`. For editing and Personal sync also add `https://www.googleapis.com/auth/calendar.events`. Save the changes. Public distribution may require verification by Google. [Google Calendar scopes](https://developers.google.com/workspace/calendar/api/auth)
 4. Open [Clients](https://console.cloud.google.com/auth/clients) and choose **Create client → Web application**. Under **Authorized JavaScript origins** add `https://riccetn.github.io` for the published site. Omit the project path and trailing slash. For local development add `http://localhost:3000` to a development client. Leave redirect URIs empty for this popup flow.
 5. Copy the public **Client ID** ending in `.apps.googleusercontent.com`. Paste it into the app under **Google Cloud setup** and choose **Continue with Google**. The browser never needs the client secret. Only configure it on the [optional Worker](docs/server.md).
 
@@ -98,11 +114,11 @@ For a shared deployment, optionally save the public ID in **Settings → Secrets
 
 If your saved server supports Google, **Use Calendar server** enables popup code exchange and automatic renewal when Google issues a refresh token. Uncheck it to sign in directly, including when the server is offline. [Server setup and session lifetime](docs/server.md#use-the-two-features).
 
-Connect one account and choose multiple calendars. The app reads the previous 30 days, today and the next 90 days. It refreshes while the tab is visible and authorized, about every 15 minutes. Use **Sync now** for an immediate refresh.
+Connect one account and choose multiple calendars. The Google display cache covers the previous 30 days, today and the next 90 days. Two-way Personal sync covers all dates on the linked calendar. The app refreshes while the tab is visible and authorized, about every 15 minutes. Use **Sync now** for an immediate refresh.
 
 After **Sync selected**, you can reload the same tab without signing in again while Google access is valid. Calendar keeps the encrypted access token in that tab’s session storage and a non-exportable encryption key with the connection in IndexedDB. Scripts running on the same origin can still use the session. If the tab session ends, storage is blocked, or Google access expires or is revoked, choose **Reconnect Google** and use the same account. [Google’s browser token flow](https://developers.google.com/identity/oauth2/web/guides/use-token-model#token_expiration) requires a user action for a new token.
 
-Green events are locked. Make changes in Google Calendar. Uncheck a calendar to hide it, or use **Manage → Choose calendars** to remove its copies. The app keeps the public client ID, Google account identifier, selected calendar names and IDs, sync metadata and event summaries, times and locations in IndexedDB. Copies remain visible to anyone using that browser profile, even after sign-out. Use **Manage → Disconnect Google** to clear them. Revoke the grant separately in [Google Account connections](https://myaccount.google.com/connections).
+Uncheck a calendar to hide it. Hiding a calendar does not stop sync. Use **Manage → Choose calendars** to remove its display cache. The app keeps the public client ID, Google account identifier, selected calendar names and IDs, sync metadata, event summaries, times, locations and editable event descriptions in IndexedDB. Copies remain visible to anyone using that browser profile, even after sign-out. **Manage → Disconnect Google** clears the Google cache and connection. Personal records and a random identifier used to recognize copies on reconnect stay in the browser. Revoke the grant separately in [Google Account connections](https://myaccount.google.com/connections).
 
 ## Scheduling
 
@@ -154,5 +170,5 @@ These design documents and their mockups include planned features such as offlin
 | [Browser architecture](docs/architecture.md) | Native APIs, TypeScript contracts, IndexedDB transactions and concurrent changes |
 | [DOM rendering](docs/rendering.md) | HTML structure, rendering example, event handling and focus preservation |
 | [Shared UI](#shared-ui) | Styles, fonts and the theme switch shared with Audiobook Catalog |
-| [Read-only sync](docs/sync.md) | Google and Microsoft permissions, requests, recurrence, refresh and recovery |
+| [Calendar sync](docs/sync.md) | Google and Microsoft permissions, requests, recurrence, refresh and recovery |
 | [Implementation and acceptance tests](docs/verification.md) | Delivery sequence, provider checks and failure scenarios |

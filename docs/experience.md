@@ -2,7 +2,7 @@
 
 [Design guide](../README.md) · [DOM rendering](rendering.md) · [Storage](architecture.md) · [Sync](sync.md)
 
-A user checking Wednesday should see that the dentist appointment belongs to this device, the team check-in comes from Outlook and lunch comes from Google. Only the dentist appointment can be rescheduled here.
+A user checking Wednesday should see that the dentist appointment belongs to Personal, the team check-in comes from Outlook and lunch comes from Google. With Google editing enabled, both the appointment and an unlocked lunch can be rescheduled here.
 
 ## Light and dark themes
 
@@ -23,7 +23,7 @@ Calendar uses the same warm grays, vermilion accent, Inter text and Archivo head
 
 **Month.** Show all-day items first, then timed events. Display up to three rows per date where space permits. A “+3 more” button opens that date in Agenda. Selecting an empty date focuses it for New event.
 
-**Source key.** The sidebar pairs each calendar name with its source. Use a lock on imported cards, and include provider and read-only state in their accessible names. Allow a local color preference per calendar.
+**Source key.** The sidebar pairs each calendar name with its source. Use a lock on read-only cards and include provider and read-only state in their accessible names. Allow a local color preference per calendar.
 
 ## Agenda on a phone
 
@@ -39,15 +39,15 @@ Below 720 CSS pixels, default to Agenda. Use a date strip, a chronological list 
 Drag the body of a Personal event in Week to move it. Drag the top or bottom edge to change a timed event in 15-minute steps. Month cards and all-day bars use left and right handles for changing dates. In Agenda, use the dotted grip to move between dates. Show the proposed interval while dragging. Commit on a valid drop and leave the original intact on Escape, cancellation or an invalid drop. The editor provides an equivalent keyboard path.
 
 1. **Start locally.** On first launch, show an empty Personal calendar with “Add your first event” and “Connect a calendar”. Sign-in is optional. Explain storage on this browser before the first save.
-2. **Choose a time.** Select an empty slot or New event. Default to the selected slot or the next half hour on the focused date, with a one-hour duration. Show the destination as **Personal · On this device**. Offer title, start, end, time zone, all-day switch, optional location and notes.
+2. **Choose a time.** Select an empty slot or New event. Default to the selected slot or the next half hour on the focused date, with a one-hour duration. Default to Personal, show its Google destination if enabled, and offer direct creation on writable Google calendars. Offer title, start, end, time zone, all-day switch, optional location and notes.
 3. **Save.** Require a nonblank title and positive duration. For all-day events show an inclusive last day and store the following date as the exclusive end. Explain invalid or repeated local times inline. Keep the form open with its values on any error. Close and announce “Saved on this device” only after the transaction commits.
-4. **Open an event.** Show date, time, zone, calendar and location when available. Local details offer Edit and Delete. Confirm deletion by title and date. Imported details say “Read only · Change this event in Outlook” or the Google equivalent, with the last successful refresh. Omit change, delete, drag, resize and RSVP actions for imports.
+4. **Open an event.** Show date, time, zone, calendar and location when available. Personal and editable Google events offer Edit and Delete. Confirm deletion by title and date. Omit change, delete, drag, resize and RSVP actions for locked events.
 
-Personal events can repeat daily, weekly, monthly or yearly. The first date determines the weekday and monthly choices, including numbered weekdays and the last weekday of its kind. The optional repeat end date includes starts on that day. Open a repeating event to change one occurrence, or choose **Edit series** to work from the original start date. Drag and resize affect only one occurrence. Repeating provider events remain read only.
+Personal events can repeat daily, weekly, monthly or yearly. The first date determines the weekday and monthly choices, including numbered weekdays and the last weekday of its kind. The optional repeat end date includes starts on that day. Open a repeating event to change one occurrence, or choose **Edit series** to work from the original start date. Drag and resize affect only one occurrence. Direct Google edits affect just the chosen occurrence.
 
 ## Manage calendars
 
-Choose Google Calendar or Outlook, read what the app stores and grant read access in a provider popup. Show calendars with event access, initially unchecked. Confirm the selection and sync. Cancel leaves previous selections intact. Show each connection separately, including the account label, selected calendars, covered dates and each last successful refresh.
+Choose Google Calendar or Outlook, read what the app stores and grant access in a provider popup. Google editing is optional. [Two-way Personal sync](../README.md#sync-personal-with-google) also requires selecting and confirming a writable Google calendar. Show linked events once under Personal. When edits conflict, show both versions and offer a choice of which to keep. Cancel leaves previous selections intact. Show each connection separately, including the account label, selected calendars, covered dates and each last successful refresh.
 
 | Control | Effect on this browser |
 | --- | --- |

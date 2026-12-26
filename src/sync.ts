@@ -2,12 +2,14 @@ import type { View } from './model.js'
 import { add, day, minutes, pad, stamp, today, viewWindow } from './model.js'
 import type { ImportedItem, ProviderName } from './model.js'
 import type { Server } from './server.js'
+import type { PersonalState } from './google-personal.js'
 
-export type Calendar = { id: string; name: string }
+export type Calendar = { id: string; name: string; writable?: boolean }
 export type Session = {
   access: string
   expires: number
   subject?: string
+  googleWrite?: boolean
   googleGrant?: { origin: string; ticket: string; until: number }
   renew?: (signal?: AbortSignal) => Promise<void>
   dispose?: () => void
@@ -23,6 +25,8 @@ export type Connection = {
   clientId: string
   subject: string
   sessionKey?: CryptoKey
+  googleWrite?: boolean
+  personal?: { calendarId: string; owner: string; state?: PersonalState }
   calendars: Snapshot[]
   revision: string
 }
@@ -75,7 +79,7 @@ export interface Provider {
   invalid: string
   revokeUrl: string
   validClientId: (value: string) => boolean
-  prepare: (id: string, server?: Server) => Promise<() => Promise<Session>>
+  prepare: (id: string, server?: Server, write?: boolean) => Promise<() => Promise<Session>>
   sessionCache?: {
     restore: (account?: Connection) => Promise<Session | undefined>
     prepare: (account: Connection, session: Session) => Promise<() => void>

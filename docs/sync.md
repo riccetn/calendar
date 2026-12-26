@@ -1,8 +1,8 @@
-# Read-only calendar sync
+# Calendar sync
 
 [Design guide](../README.md) · [Storage and transactions](architecture.md) · [Verification](verification.md)
 
-**Only Google Calendar and Outlook own their events.** Enforce this in three places. Request read-only calendar permissions, expose only list operations in the provider clients and allow only HTTPS GET requests to the calendar endpoints below. The UI offers no provider edit or RSVP action. OAuth requests have their own transport and may require POST.
+**Calendar access starts read only.** Google supports optional event editing and a separate, explicitly confirmed Personal sync destination. Outlook and iCalendar remain read only. OAuth requests have their own transport and may require POST.
 
 ## Connect an account
 
@@ -15,11 +15,11 @@ Register separate public browser clients for development and production. Enable 
 | | Google Calendar | Outlook via Microsoft Graph |
 | --- | --- | --- |
 | Browser library | Google Identity Services token client, popup from a user gesture | MSAL Browser, authorization code with PKCE and popup |
-| Calendar permissions | `https://www.googleapis.com/auth/calendar.calendarlist.readonly` and `https://www.googleapis.com/auth/calendar.events.readonly` | Delegated `Calendars.ReadBasic` |
+| Calendar permissions | `https://www.googleapis.com/auth/calendar.calendarlist.readonly` and either `https://www.googleapis.com/auth/calendar.events.readonly` or, for editing, `https://www.googleapis.com/auth/calendar.events` | Delegated `Calendars.ReadBasic` |
 | Identity | Also request `openid`. Fetch `sub` from the Google OpenID Connect UserInfo endpoint with the access token. | Use the MSAL account's home account ID and tenant ID together as the subject. MSAL handles its standard identity and token renewal scopes. |
 | Renewal | On expiry, offer Reconnect to call `requestAccessToken()` from a user action. | Call `acquireTokenSilent` for the bound account. If interaction is required, offer Reconnect. |
 
-Set Google's `include_granted_scopes` to false. Check that the calendar scopes were granted before reading. Use dedicated client registrations without calendar write grants. Do not request Graph application permissions, mail access or shared-calendar write access. Limit Outlook to calendars readable through the delegated permission. Tenant policies may block consent.
+Set Google's `include_granted_scopes` to false. Check the requested scopes on sign-in and renewal. Keep the granted access mode in the encrypted tab session. Only offer edits for selected calendars with `owner` or `writer` access. Do not request Graph application permissions, mail access or shared-calendar write access. Limit Outlook to calendars readable through the delegated permission. Tenant policies may block consent.
 
 Verify the provider and subject before associating a new token with an existing account. Require disconnect before switching accounts. Configure MSAL with `memoryStorage` and the popup flow.
 
@@ -45,6 +45,24 @@ GET /calendar/v3/calendars/{calendarId}/events?timeMin={from}&timeMax={to}&singl
 - Ask for partial responses with `fields` including `nextPageToken` and the necessary item fields. Use `id` for occurrence identity, `summary` for title and `location` when present. Skip `status=cancelled`. With `singleEvents=true` the provider expands recurring series, including moved exceptions.
 - Map `start.date` and `end.date` directly to an all-day span. For `dateTime`, honor the offset or resolve with the supplied IANA zone. Preserve a known event zone. Never parse an offset-free time in the browser's implicit zone.
 
+### Google event writes
+
+```http
+GET /calendar/v3/calendars/{calendarId}/events?singleEvents=false&showDeleted=true
+GET /calendar/v3/calendars/{calendarId}/events?singleEvents=false&showDeleted=true&syncToken={token}
+POST /calendar/v3/calendars/{calendarId}/events
+PATCH /calendar/v3/calendars/{calendarId}/events/{eventId}
+DELETE /calendar/v3/calendars/{calendarId}/events/{eventId}
+```
+
+Direct edits require a selected writable calendar and the same verified account. Only ordinary, unlocked organizer events without guests offer editing. Patch changed fields only. Use the occurrence ID for repeated Google events. Include the last [ETag in If-Match](https://developers.google.com/workspace/calendar/api/guides/version-resources) for edits and deletions. A stale version requires a refresh. Preserve the draft on failure.
+
+Personal saves commit locally first. After selection, on local changes, on reload and during refresh, reconcile both calendars across all dates. Serialize runs across tabs with Web Locks when available. Read the chosen calendar using [Google incremental sync](https://developers.google.com/workspace/calendar/api/guides/sync). Follow every page, require a final `nextSyncToken` and use it on the next run. On HTTP 410, rebuild the remote snapshot while preserving local changes and the last agreed versions. An omitted item in an incremental response is unchanged. An explicit cancellation or absence from a complete replacement can establish deletion.
+
+Recognize app-created events by matching the installation ID in both the [private extended properties](https://developers.google.com/workspace/calendar/api/guides/extended-properties) and the Google event ID prefix. Their local key and field digest also help recover interrupted inserts. Give new Google events a stable Personal ID scoped to the account, calendar and event. Keep invitations, special events and unsupported schedules in the Google view. For supported [recurring series](https://developers.google.com/workspace/calendar/api/guides/recurringevents), match exceptions by original start date, including skipped and moved dates. The app also recognizes its own exclusions with separate edited events. Suppress linked copies in the Google display.
+
+Compare both sides with the last agreed record. Merge independent changes to title, notes, location and schedule. Treat dates, times and repeat details as one field. Keep conflicting edits and edit/delete conflicts for review, then recheck both versions before applying a choice. Commit changes and the sync token together only if the connection and local records still match. A display-window boundary, hidden calendar, disabled destination or disconnect never triggers deletion.
+
 ### Microsoft Graph v1.0
 
 Base URL `https://graph.microsoft.com/v1.0`.
@@ -63,13 +81,13 @@ For either provider, substitute “Busy” for a missing title, render fields as
 
 ## Refresh protocol
 
-Use a complete, bounded snapshot per calendar. This makes a cancellation, a move out of range and a disappearing recurring occurrence all follow the same replacement rule. It costs more bandwidth than incremental sync. Google's `syncToken` cannot be combined with `timeMin` or `timeMax`. Avoid storing cursors for a constantly shifting range.
+Use a complete, bounded snapshot per calendar for the display cache. This makes a cancellation, a move out of range and a disappearing recurring occurrence all follow the same replacement rule. Google's `syncToken` cannot be combined with `timeMin` or `timeMax`. Keep the Personal sync token separate from this shifting range.
 
 1. On connect, Sync now, or a return to a visible online tab, check each selected calendar. For automatic refresh, skip successes less than 15 minutes old unless the day or zone changed. Recheck every 15 minutes while visible. Coalesce triggers and limit concurrency to two calendars. Never open a popup from a timer.
 2. Freeze the display zone and today's date for the run. The proposed coverage is `[today − 30 days, today + 91 days)`. Pad requests by two calendar days at each edge to include all-day events in distant zones. Convert padded midnights to instants. Trim results to the unpadded window with the overlap rules in the storage design.
 3. Capture the selected calendar's generation. Collect validated pages in memory by occurrence ID. Ignore identical duplicates. Abort on inconsistent duplicates, repeated page tokens, cancellation or a failed page. For an oversized result, stop with an explicit size error at 10,000 occurrences per calendar. Calibrate this initial limit on mobile.
 4. Commit the complete replacement and coverage in the [same transaction](architecture.md). A valid empty result clears old imports for this calendar. A partial response never advances the success time. A successful replacement also drops previously cached dates outside the rolling window.
-5. Update the calendar's status and notify other tabs. Schedule a new run if the window changed during the fetch. Manual sign-in applies only to its own account. Local events never participate in refresh.
+5. Update the calendar's status and notify other tabs. Schedule a new run if the window changed during the fetch. Manual sign-in applies only to its own account. Run two-way Personal sync separately when enabled.
 
 **Example.** Wednesday's copy contains a 10 AM meeting and a lunch. A new page moves the meeting to 11 AM. Page two fails. Keep both prior events and show the last refresh time. On a complete retry the meeting appears at 11 AM and the canceled lunch is absent. Replace the old copy once. Personal events remain unchanged.
 

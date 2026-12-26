@@ -2,7 +2,7 @@ import { add } from './model.js'
 import type { ImportedItem } from './model.js'
 import type { Calendar, Session, Snapshot, WindowDates } from './sync.js'
 import { displayTime, SyncError as GoogleError } from './sync.js'
-import { googleScopes as scopes, validClientId } from './server-contract.js'
+import { googleScopes, googleWriteScopes, validClientId } from './server-contract.js'
 export { validClientId } from './server-contract.js'
 export { syncWindow, SyncError as GoogleError } from './sync.js'
 
@@ -67,9 +67,10 @@ export function loadIdentity(): Promise<OAuth> {
 }
 
 // Invoke directly in the click handler. Only a confirmed selection can save the session.
-export function authorize(auth: OAuth, clientId: string): Promise<Session> {
+export function authorize(auth: OAuth, clientId: string, write = false): Promise<Session> {
   return new Promise((resolve, reject) => {
     if (!validClientId(clientId)) throw Error('Enter a valid Google web client ID.')
+    const scopes = write ? googleWriteScopes : googleScopes
     auth
       .initTokenClient({
         client_id: clientId,
@@ -85,11 +86,12 @@ export function authorize(auth: OAuth, clientId: string): Promise<Session> {
             !(Number(result.expires_in) > 0)
           ) {
             reject(
-              Error('Google access was incomplete. Allow both read-only calendar permissions to continue.'),
+              Error('Google access was incomplete. Allow the requested calendar permissions to continue.'),
             )
             return
           }
           resolve({
+            ...(write && { googleWrite: true }),
             access: result.access_token,
             expires: Date.now() + Number(result.expires_in) * 1000 - 30000,
           })
@@ -100,16 +102,22 @@ export function authorize(auth: OAuth, clientId: string): Promise<Session> {
   })
 }
 
-async function get(url: URL, session: Session, signal: AbortSignal) {
+type Mutation = { method: 'POST' | 'PATCH' | 'DELETE'; body?: object; etag?: string }
+async function requestGoogle(url: URL, session: Session, signal: AbortSignal, change?: Mutation) {
   const request = () =>
     fetch(url, {
-      method: 'GET',
+      method: change?.method ?? 'GET',
+      body: change?.body && JSON.stringify(change.body),
       redirect: 'error',
       credentials: 'omit',
       cache: 'no-store',
       referrerPolicy: 'no-referrer',
       signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]),
-      headers: { Authorization: 'Bearer ' + session.access },
+      headers: {
+        Authorization: 'Bearer ' + session.access,
+        ...(change?.body && { 'Content-Type': 'application/json' }),
+        ...(change?.etag && { 'If-Match': change.etag }),
+      },
     })
   let response = session.expires > Date.now() ? await request() : undefined
   if ((!response || response.status === 401) && session.renew) {
@@ -133,15 +141,25 @@ async function get(url: URL, session: Session, signal: AbortSignal) {
     }
     if (reason === 'accessNotConfigured')
       throw new GoogleError('Enable the Google Calendar API for this client in Google Cloud.', 403)
+    if (status === 412 || status === 409)
+      throw new GoogleError('This Google event changed. Sync now and reopen it before editing.', status)
+    if (change && (status === 403 || status === 404 || status === 410))
+      throw new GoogleError('Check that the event exists and you can edit this Google calendar.', status)
+    if (change && (status === 400 || status === 422))
+      throw new GoogleError('Google could not save this event. Check its dates and repeat settings.', status)
     if (status === 403 || status === 404)
       throw new GoogleError('Check that this account can read the calendar.', status)
     throw new GoogleError('Google Calendar is unavailable. Try again later.', status)
   }
-  return response.json()
+  return response.status === 204 ? undefined : response.json()
 }
 
 export async function identity(session: Session, signal: AbortSignal): Promise<string> {
-  const user = await get(new URL('https://openidconnect.googleapis.com/v1/userinfo'), session, signal)
+  const user = await requestGoogle(
+    new URL('https://openidconnect.googleapis.com/v1/userinfo'),
+    session,
+    signal,
+  )
   if (typeof user?.sub !== 'string' || !user.sub) throw Error('Google could not confirm the account.')
   session.subject = user.sub
   return user.sub
@@ -150,7 +168,7 @@ export async function identity(session: Session, signal: AbortSignal): Promise<s
 async function* pages(url: URL, session: Session, signal: AbortSignal) {
   const seen = new Set<string>()
   while (true) {
-    const page = await get(url, session, signal)
+    const page = await requestGoogle(url, session, signal)
     // Empty collections can omit items. A malformed response must never
     // be mistaken for an empty replacement snapshot.
     const empty =
@@ -158,7 +176,7 @@ async function* pages(url: URL, session: Session, signal: AbortSignal) {
     if (!empty && !Array.isArray(page?.items)) {
       throw Error('Google returned an invalid calendar page.')
     }
-    yield page.items ?? []
+    yield { items: page.items ?? [], accessRole: page.accessRole, nextSyncToken: page.nextSyncToken }
     const next = page.nextPageToken
     if (!next) return
     if (typeof next !== 'string' || seen.has(next)) throw Error('Google returned an invalid page token.')
@@ -173,14 +191,15 @@ export async function listCalendars(session: Session, signal: AbortSignal) {
     minAccessRole: 'reader',
     showHidden: 'true',
     maxResults: '250',
-    fields: 'kind,nextPageToken,items(id,summary,summaryOverride)',
+    fields: 'kind,nextPageToken,items(id,summary,summaryOverride,accessRole)',
   }).toString()
   const calendars = new Map<string, Calendar>()
   for await (const page of pages(url, session, signal)) {
-    for (const row of page) {
+    for (const row of page.items) {
       if (typeof row?.id !== 'string' || !row.id) throw Error('Google returned an invalid calendar.')
       const name = row.summaryOverride || row.summary || row.id
-      calendars.set(row.id, { id: row.id, name: String(name) })
+      const writable = session.googleWrite && (row.accessRole === 'owner' || row.accessRole === 'writer')
+      calendars.set(row.id, { id: row.id, name: String(name), ...(writable && { writable }) })
     }
   }
   return Array.from(calendars.values())
@@ -189,6 +208,17 @@ export async function listCalendars(session: Session, signal: AbortSignal) {
 export type Boundary = { date?: string; dateTime?: string }
 export interface RemoteEvent {
   id: string
+  etag?: string
+  recurringEventId?: string
+  originalStartTime?: Boundary
+  recurrence?: string[]
+  extendedProperties?: { private?: Record<string, string> }
+  locked?: boolean
+  organizer?: { self?: boolean }
+  attendees?: unknown[]
+  attendeesOmitted?: boolean
+  eventType?: string
+  description?: string
   summary?: string
   location?: string
   status?: string
@@ -217,6 +247,15 @@ export function normalize(row: RemoteEvent, cal: Calendar): ImportedItem | undef
   if (row?.status === 'cancelled') return
   if (typeof row?.id !== 'string' || !row.id || !row.start || !row.end)
     throw Error('Incomplete Google event.')
+  const editable = !!(
+    cal.writable &&
+    row.etag &&
+    !row.locked &&
+    row.organizer?.self &&
+    !row.attendees?.length &&
+    !row.attendeesOmitted &&
+    (!row.eventType || row.eventType === 'default')
+  )
   const base = {
     source: 'google' as const,
     id: JSON.stringify(['google', cal.id, row.id]),
@@ -224,7 +263,8 @@ export function normalize(row: RemoteEvent, cal: Calendar): ImportedItem | undef
     calendarName: cal.name,
     title: row.summary?.trim() || 'Busy',
     location: row.location || '',
-    notes: '',
+    notes: editable ? (row.description ?? '') : '',
+    google: { id: row.id, etag: row.etag, series: row.recurringEventId, editable },
   }
   if (row.start.date && row.end.date) {
     const start = dateOnly(row.start.date),
@@ -238,13 +278,69 @@ export function normalize(row: RemoteEvent, cal: Calendar): ImportedItem | undef
   return displayTime({ ...base, allDay: false, startMs, endMs, start: '', end: '' })
 }
 
+function eventUrl(cal: Calendar, id?: string) {
+  const segment = (value: string) => {
+    if (!value || value === '.' || value === '..') throw Error('Invalid Google Calendar ID.')
+    return encodeURIComponent(value)
+  }
+  return new URL(
+    'calendars/' + segment(cal.id) + '/events' + (id === undefined ? '' : '/' + segment(id)),
+    api,
+  )
+}
+
+export function changeGoogleEvent(
+  cal: Calendar,
+  session: Session,
+  signal: AbortSignal,
+  change: Mutation & { id?: string },
+) {
+  if (!session.googleWrite || !cal.writable)
+    throw new GoogleError('Reconnect Google and allow event editing.', 403)
+  if (change.method !== 'POST' && (!change.id || !change.etag)) throw Error('Missing Google event version.')
+  const url = eventUrl(cal, change.id)
+  if (change.method !== 'DELETE') url.searchParams.set('fields', 'id,etag')
+  return requestGoogle(url, session, signal, change)
+}
+
+// The display snapshot is bounded and expanded. Personal needs masters and
+// exceptions, including changes outside that window and ID-only deletions.
+export async function personalChanges(cal: Calendar, session: Session, signal: AbortSignal, token?: string) {
+  const url = eventUrl(cal)
+  url.search = new URLSearchParams({
+    singleEvents: 'false',
+    showDeleted: 'true',
+    ...(token && { syncToken: token }),
+    maxResults: '2500',
+    fields:
+      'kind,accessRole,nextPageToken,nextSyncToken,items(id,etag,status,summary,description,location,start,end,recurrence,recurringEventId,originalStartTime,organizer(self),eventType,locked,attendees(self),attendeesOmitted,extendedProperties/private)',
+  }).toString()
+  let next: string | undefined
+  const rows = new Map<string, RemoteEvent>()
+  for await (const page of pages(url, session, signal)) {
+    if (page.accessRole !== undefined && !['writer', 'owner'].includes(page.accessRole))
+      throw new GoogleError('The Google calendar is no longer writable. Check calendar access.', 403)
+    next = page.nextSyncToken
+    for (const row of page.items) {
+      if (typeof row?.id !== 'string' || !row.id || rows.has(row.id))
+        throw new GoogleError('Google returned incomplete or duplicate event IDs.')
+      rows.set(row.id, row)
+    }
+  }
+  if (typeof next !== 'string' || !next) throw new GoogleError('Google did not finish the Personal sync.')
+  return { rows, token: next }
+}
+
 export async function download(
   cal: Calendar,
   window: WindowDates,
   session: Session,
   signal: AbortSignal,
 ): Promise<Snapshot> {
-  const url = new URL('calendars/' + encodeURIComponent(cal.id) + '/events', api)
+  const url = eventUrl(cal)
+  const extra = cal.writable
+    ? ',etag,locked,eventType,organizer(self),attendees(self),attendeesOmitted,description'
+    : ''
   url.search = new URLSearchParams({
     singleEvents: 'true',
     showDeleted: 'false',
@@ -252,11 +348,11 @@ export async function download(
     timeZone: 'UTC',
     timeMin: add(window.first, -2) + 'T00:00:00Z',
     timeMax: add(window.until, 2) + 'T00:00:00Z',
-    fields: 'kind,nextPageToken,items(id,status,summary,location,start,end)',
+    fields: 'kind,nextPageToken,items(id,recurringEventId,status,summary,location,start,end' + extra + ')',
   }).toString()
   const events = new Map<string, ImportedItem>()
   for await (const page of pages(url, session, signal)) {
-    for (const row of page) {
+    for (const row of page.items) {
       const item = normalize(row, cal)
       if (!item || item.start >= window.until + 'T00:00' || item.end <= window.first + 'T00:00') continue
       const previous = events.get(item.id)

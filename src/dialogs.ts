@@ -1,5 +1,7 @@
 import { providerNames, add, clock, daysBetween, fullDay, stamp } from './model.js'
-import type { ImportedItem, Pattern, PersonalEvent, Repeat } from './model.js'
+import type { ImportedItem, Item, Pattern, PersonalEvent, Repeat } from './model.js'
+import { SyncError } from './sync.js'
+import type { Calendar } from './sync.js'
 import { repeatOptions } from './repeat.js'
 import { button, el, get, icon, iconButton } from './dom.js'
 import { eventMap } from './maps.js'
@@ -24,7 +26,7 @@ export function info() {
     el(
       'p',
       '',
-      'Personal events stay in this browser. Clearing site data removes them. Google, Outlook and iCalendar subscriptions are optional and read only. Disconnecting clears the imported copies on this device.',
+      'Personal events are saved in this browser. Clearing site data removes them. You can sync Personal both ways with a Google calendar. Edits and deletions apply to both. Outlook and iCalendar are read only.',
     ),
     el('p', '', 'Times use your device’s local clock. Weeks start on Monday.'),
     el(
@@ -130,15 +132,31 @@ function repeatFields(start: HTMLInputElement, rule?: Repeat) {
 export function editor(
   d: string,
   minute: number,
-  save: (item: PersonalEvent, remove: boolean) => Promise<void>,
-  item?: PersonalEvent,
+  save: (item: Omit<PersonalEvent, 'source'>, remove: boolean, googleId?: string) => Promise<void>,
+  item?: Item,
+  options?: { calendars: Calendar[]; target?: string },
 ) {
-  const series = item?.occurrence?.series
-  show(series ? 'Edit this occurrence' : item?.repeat ? 'Edit series' : item ? 'Edit event' : 'New event')
+  const local = item?.source === 'personal' ? item : undefined
+  const remote = item?.source === 'google' ? item : undefined
+  const series = local?.occurrence?.series
+  const single = series || remote?.google?.series
+  show(single ? 'Edit this occurrence' : local?.repeat ? 'Edit series' : item ? 'Edit event' : 'New event')
   const form = el('form')
-  const cal = el('div', 'detail')
-  cal.append(icon('calendar'), 'Personal · On this device')
-  form.append(cal)
+  const personal = options?.target
+    ? 'Personal · Two-way sync · ' + options.target
+    : 'Personal · On this device'
+  const destination = el('select')
+  if (!item && options?.calendars.length) {
+    const field = el('label', 'field', 'Calendar')
+    destination.add(new Option(personal, ''))
+    for (const cal of options.calendars) destination.add(new Option('Google · ' + cal.name, cal.id))
+    field.append(destination)
+    form.append(field)
+  } else {
+    const cal = el('div', 'detail')
+    cal.append(icon('calendar'), remote ? 'Google · ' + remote.calendarName : personal)
+    form.append(cal)
+  }
   if (series?.repeat) {
     const summary = el('div', 'series-summary')
     let dirty = false
@@ -148,7 +166,7 @@ export function editor(
       el('span', '', repeatOptions(series.start)[series.repeat.pattern]),
       button('Edit series', 'link', () => {
         if (!dirty || confirm('Discard changes to this occurrence and edit the series?'))
-          editor(d, minute, save, series)
+          editor(d, minute, save, series, options)
       }),
     )
     form.append(summary)
@@ -182,7 +200,7 @@ export function editor(
     end.input.value = add(start.input.value, span)
     previous = start.input.value
   }
-  const repeat = series ? undefined : repeatFields(start.input, item?.repeat)
+  const repeat = series || remote ? undefined : repeatFields(start.input, local?.repeat)
   function toggle() {
     for (const f of [from, to]) f.wrap.hidden = f.input.disabled = box.checked
     dates.classList.toggle('whole', box.checked)
@@ -201,29 +219,43 @@ export function editor(
   const submit = el(
     'button',
     'btn primary',
-    item?.repeat ? 'Save series' : item ? 'Save changes' : 'Save event',
+    local?.repeat ? 'Save series' : item ? 'Save changes' : 'Save event',
   )
   const cancel = button('Cancel', '', () => modal.close())
   actions.append(cancel, submit)
-  async function commit(value: PersonalEvent, remove = false) {
+  const googleId = () => remote?.calendarId || destination.value || undefined
+  async function commit(value: Omit<PersonalEvent, 'source'>, remove = false) {
+    if (submit.disabled) return
+    const controls = form.querySelectorAll<HTMLInputElement | HTMLButtonElement>(
+      'input:enabled, select:enabled, textarea:enabled, button:enabled',
+    )
     try {
-      submit.disabled = true
-      await save(value, remove)
-      modal.close()
-    } catch {
-      message.textContent = 'Could not save in this browser. Check site storage and try again.'
-      submit.disabled = false
+      controls.forEach((element) => (element.disabled = true))
+      await save(value, remove, googleId())
+      if (form.isConnected) modal.close()
+    } catch (e) {
+      message.textContent =
+        e instanceof SyncError
+          ? e.message
+          : 'Could not save in this browser. Check site storage and try again.'
+      controls.forEach((element) => (element.disabled = false))
     }
   }
   if (item) {
     const del = button('Delete', 'danger', () => {
-      const question = item.repeat
+      const question = local?.repeat
         ? 'Delete the entire series “' + item.title + '”, including all edited occurrences?'
-        : 'Delete “' + item.title + '” on ' + fullDay(item.start) + (series ? ' only?' : '?')
-      if (confirm(question)) void commit(item, true)
+        : 'Delete “' + item.title + '” on ' + fullDay(item.start) + (single ? ' only?' : '?')
+      const google = remote
+        ? ' This deletes it from Google Calendar.'
+        : options?.target
+          ? ' This also removes the Google copy.'
+          : ''
+      if (confirm(question + google)) void commit(item, true)
     })
     actions.prepend(del)
   }
+  const uuid = crypto.randomUUID()
   form.onsubmit = (event) => {
     event.preventDefault()
     const label = title.input.value.trim()
@@ -239,28 +271,27 @@ export function editor(
       return
     }
     const rule = repeat?.value()
-    if (item?.repeat) {
+    if (local?.repeat) {
       if (!rule) {
         if (!confirm('Stop repeating and keep only the event on ' + fullDay(startAt) + '?')) return
-      } else if (item.repeat.pattern === rule.pattern && item.start.slice(0, 10) === start.input.value) {
-        rule.exceptions = item.repeat.exceptions
+      } else if (local.repeat.pattern === rule.pattern && local.start.slice(0, 10) === start.input.value) {
+        rule.exceptions = local.repeat.exceptions
       } else if (
-        Object.keys(item.repeat.exceptions ?? {}).length &&
+        Object.keys(local.repeat.exceptions ?? {}).length &&
         !confirm('Changing the schedule will reset all edited and skipped occurrences. Continue?')
       )
         return
     }
     void commit({
-      id: item?.id ?? 'personal-' + crypto.randomUUID(),
-      source: 'personal',
+      id: item?.id ?? (googleId() ? uuid.replaceAll('-', '') : 'personal-' + uuid),
       ...(rule && { repeat: rule }),
-      ...(item?.occurrence && { occurrence: item.occurrence }),
+      ...(local?.occurrence && { occurrence: local.occurrence }),
       title: label,
       start: startAt,
       end: endAt,
       allDay: box.checked,
-      location: location.input.value.trim(),
-      notes: text.value.trim(),
+      location: remote ? location.input.value : location.input.value.trim(),
+      notes: remote ? text.value : text.value.trim(),
     })
   }
   let map = eventMap(location.input.value)

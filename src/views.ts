@@ -2,6 +2,7 @@ import {
   providerNames,
   changeMonth,
   clock,
+  editable,
   date,
   eventsFor,
   first,
@@ -24,7 +25,7 @@ export interface Actions {
   pick: (key: string) => void
   create: (key: string, minute?: number) => void
   open: (item: Item) => void
-  drop: (item: Item) => Promise<void>
+  drop: (item: Item, original: Item) => Promise<void>
 }
 const zone = () =>
   Intl.DateTimeFormat('en-US', { timeZoneName: 'short' })
@@ -46,26 +47,27 @@ function card(item: Item, style: string, actions: Actions) {
   b.dataset.id = item.id
   b.dataset.start = item.start
   b.title = item.title + ' · ' + timeLabel(item)
-  const repeating = item.source === 'personal' && item.occurrence
+  const repeating = item.source === 'personal' ? item.occurrence : item.google?.series
+  const locked = !editable(item)
+  const label =
+    item.source === 'personal'
+      ? item.location || 'Personal'
+      : item.calendarName + ' · ' + providerNames[item.source] + (locked ? ' · Read only' : '')
   if (repeating) b.title += ' · Repeating event'
   if (item.source !== 'personal') {
     b.dataset.color = { google: 'green', outlook: 'blue', ics: 'amber' }[item.source]
-    b.title += ' · ' + item.calendarName + ' · ' + providerNames[item.source] + ' · Read only'
+    b.title += ' · ' + label
   }
   b.setAttribute('aria-label', b.title)
   const title = el('strong', '', item.title)
   if (style === 'timed' || style === 'agenda-entry') {
     const line = el('span', 'card-line')
-    if (item.source !== 'personal') line.append(icon('lock'))
+    if (locked) line.append(icon('lock'))
     if (repeating) line.append(icon('repeat'))
-    const source =
-      item.source !== 'personal'
-        ? item.calendarName + ' · ' + providerNames[item.source] + ' · Read only'
-        : item.location || 'Personal'
-    line.append(el('span', '', style === 'timed' ? timeLabel(item) : source))
+    line.append(el('span', '', style === 'timed' ? timeLabel(item) : label))
     b.append(title, line)
   } else {
-    if (item.source !== 'personal') b.append(icon('lock'))
+    if (locked) b.append(icon('lock'))
     if (repeating) b.append(icon('repeat'))
     if (!item.allDay) b.append(el('span', 'small-time', clock(item.start)))
     b.append(title)

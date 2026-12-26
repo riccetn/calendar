@@ -19,9 +19,9 @@ export const google: Provider = {
   identity,
   listCalendars,
   download,
-  async prepare(id, server) {
+  async prepare(id, server, write) {
     const auth = await loadIdentity()
-    if (server?.google === id) return () => authorizeCode(auth, server)
-    return () => authorize(auth, id)
+    if (server?.google === id) return () => authorizeCode(auth, server, write)
+    return () => authorize(auth, id, write)
   },
 }

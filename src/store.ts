@@ -3,6 +3,7 @@ import { obsoleteIds } from './migration.js'
 import type { Item, PersonalEvent, ProviderName } from './model.js'
 import { changeOccurrence } from './repeat.js'
 import type { Connection } from './sync.js'
+import { SyncError } from './sync.js'
 
 const legacyName = 'riccetn-calendar-demo'
 const dbName = 'calendar'
@@ -133,13 +134,85 @@ export function readAll(db: IDBDatabase): Promise<PersonalEvent[]> {
   })
 }
 
-export function writePersonal(db: IDBDatabase, item: Item, remove = false): Promise<void> {
+// This random installation ID lets a reconnect find just this browser's copies.
+// It contains no account or event data and stays with the Personal calendar.
+export function personalOwner(db: IDBDatabase): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('google', 'readwrite')
+    const store = tx.objectStore('google')
+    const request = store.get('personalOwner')
+    let owner: string
+    request.onsuccess = () => {
+      owner = request.result ?? crypto.randomUUID().replaceAll('-', '')
+      if (!request.result) store.add(owner, 'personalOwner')
+    }
+    tx.oncomplete = () => resolve(owner)
+    tx.onabort = () => reject(tx.error)
+  })
+}
+
+// A Google cursor must advance in the same commit as the changes it covers.
+// Check both inputs again after the network round trip, including local deletes.
+export function commitPersonalSync(
+  db: IDBDatabase,
+  account: Connection,
+  next: Connection,
+  before: PersonalEvent[],
+  after: PersonalEvent[],
+  signal: AbortSignal,
+): Promise<boolean> {
+  return new Promise((resolve, reject) => {
+    signal.throwIfAborted()
+    const tx = db.transaction(['events', 'google'], 'readwrite')
+    const events = tx.objectStore('events')
+    const google = tx.objectStore('google')
+    const current = google.get('account')
+    const stored = events.getAll()
+    let committed = false
+    stored.onsuccess = () => {
+      if (
+        signal.aborted ||
+        current.result?.revision !== account.revision ||
+        JSON.stringify(stored.result.filter((e: Item) => e.source === 'personal')) !== JSON.stringify(before)
+      )
+        return
+      const old = new Map(before.map((e) => [e.id, e]))
+      for (const event of after) {
+        if (event.source !== 'personal' || !event.id.startsWith('personal-') || event.occurrence)
+          return tx.abort()
+        if (JSON.stringify(event) !== JSON.stringify(old.get(event.id))) events.put(event)
+        old.delete(event.id)
+      }
+      for (const id of old.keys()) events.delete(id)
+      google.put(next, 'account')
+      committed = true
+    }
+    tx.oncomplete = () => resolve(committed)
+    tx.onabort = () => reject(tx.error ?? Error('Personal sync could not be saved.'))
+  })
+}
+
+export function writePersonal(
+  db: IDBDatabase,
+  item: Item,
+  remove = false,
+  before?: PersonalEvent,
+): Promise<void> {
   return new Promise((resolve, reject) => {
     if (item.source !== 'personal' || !item.id.startsWith('personal-')) throw Error('Read only')
     const tx = db.transaction('events', 'readwrite')
     tx.oncomplete = () => resolve()
-    tx.onabort = () => reject(tx.error ?? Error('Series changed. Reload and try again.'))
+    tx.onabort = () => {
+      const reason = item.occurrence || before?.repeat ? 'Series changed.' : 'This event changed.'
+      reject(tx.error ?? new SyncError(reason + ' Reopen it before saving.'))
+    }
     const store = tx.objectStore('events')
+    if (before) {
+      const check = store.get(item.id)
+      check.onsuccess = () => {
+        if (JSON.stringify(check.result) !== JSON.stringify(before.occurrence?.series ?? before)) tx.abort()
+      }
+    }
     if (item.occurrence) {
       // Merge into the latest record so edits to other dates survive.
       const read = store.get(item.id)

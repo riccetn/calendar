@@ -13,7 +13,7 @@ Serve static HTML, CSS and JavaScript over HTTPS. Install the pinned dependencie
 | State | A typed object per tab for view, focus date and filters. Plain functions handle navigation and invalidate affected views. |
 | Storage | `indexedDB.open`, native transactions, `IDBKeyRange` and cursors. Generate local keys with `crypto.randomUUID()`. |
 | Time | Native `Temporal` for named-zone arithmetic, `Intl.DateTimeFormat` for localized dates, ISO week numbers and a 24-hour clock |
-| Sync | `fetch`, `URL`, `URLSearchParams` and `AbortController` for read-only calendar requests |
+| Sync | `fetch`, `URL`, `URLSearchParams` and `AbortController` for calendar requests |
 | Offline and tabs | Service Worker, Cache Storage, `BroadcastChannel`, Page Visibility and optional Web Locks |
 | Backup | `Blob`, a temporary object URL with a download link, and a file input with `File.text()` for restore |
 
@@ -29,6 +29,10 @@ flowchart LR
     Local -->|localEvents| DB
     UI -->|connect or refresh| Sync[Refresh coordinator]
     Sync -->|GET| Google[Google Calendar API]
+    UI -->|authorized Google edits| Writes[Google event writer]
+    DB <-->|two-way Personal sync| Writes
+    Google -->|changes and cancellations| Writes
+    Writes -->|POST, PATCH, DELETE| Google
     Sync -->|GET| Graph[Microsoft Graph]
     Google --> Map[Validate and normalize]
     Graph --> Map
@@ -36,7 +40,7 @@ flowchart LR
     Cache -->|imports and coverage| DB
 ```
 
-Navigation and filter changes request a new range. Data changes trigger a reread only after commit. The editor has no access to provider clients. The coordinator receives an import writer with no access to the local event store. An account session supplies authorization to its own provider adapter only.
+Navigation and filter changes request a new range. Data changes trigger a reread only after commit. The editor passes changes to the appropriate writer. For [two-way Google sync](sync.md#google-event-writes), the coordinator compares Personal and Google with the last agreed version of each event. It rechecks the connection revision and local records before committing Personal changes, normalized Google records, links and the incremental sync token in one IndexedDB transaction. An account session supplies authorization to its own provider adapter only.
 
 Cache versioned same-origin static assets with a service worker for offline reload after first use. Fetch application updates on the next online visit. Bypass caching for OAuth, API responses and third-party scripts. Load provider SDKs only when connecting. Calendar data lives in IndexedDB.
 
@@ -78,7 +82,7 @@ interface ProviderReader {
 }
 ```
 
-Bind each reader to one authorized account. Yield batches from the adapter and commit only after iteration completes normally. Narrow on `source` to choose detail actions. The editor validates input at runtime, generates a fresh local UUID on create and looks up update/delete targets only in `localEvents`. Imported IDs never route to a provider mutation. TypeScript's `Readonly` is shallow, so expose copies of query results and keep writes behind these interfaces.
+Bind each reader to one authorized account. Yield batches from the adapter and commit only after iteration completes normally. Narrow on `source` and access to choose detail actions. The Personal editor validates input at runtime, generates a fresh local UUID on create and looks up update/delete targets only in `localEvents`. Google edits use the remote ID and ETag in a separate write path.
 
 ## Database version 1
 

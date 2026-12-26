@@ -18,6 +18,7 @@ export interface ImportedItem extends EventFields {
   calendarName: string
   startMs?: number
   endMs?: number
+  google?: { id: string; etag?: string; series?: string; editable: boolean }
 }
 export type Pattern = 'daily' | 'weekly' | 'monthly' | 'ordinal' | 'last' | 'yearly'
 export interface Repeat {
@@ -33,6 +34,9 @@ export interface PersonalEvent extends EventFields {
   occurrence?: { date: string; series: PersonalEvent }
 }
 export type Item = PersonalEvent | ImportedItem
+export function editable(item: Item) {
+  return item.source === 'personal' || (item.source === 'google' && !!item.google?.editable)
+}
 
 export const pad = (n: number) => String(n).padStart(2, '0')
 export const day = (date: Date) =>
@@ -89,7 +93,7 @@ function shift(value: string, delta: number) {
 }
 
 export function reschedule(item: Item, mode: DragMode, delta: number): Item {
-  if (item.source !== 'personal' || !Number.isInteger(delta)) return item
+  if (!editable(item) || !Number.isInteger(delta)) return item
   if (item.allDay && delta % 1440 !== 0) return item
   const start = mode === 'end' ? item.start : shift(item.start, delta)
   const end = mode === 'start' ? item.end : shift(item.end, delta)

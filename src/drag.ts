@@ -1,4 +1,4 @@
-import { add, clock, daysBetween, format, layout, reschedule, stamp, timeLabel } from './model.js'
+import { add, clock, daysBetween, editable, format, layout, reschedule, stamp, timeLabel } from './model.js'
 import type { DragMode, Item } from './model.js'
 import { el } from './dom.js'
 
@@ -56,10 +56,10 @@ export function enableDrag(
   item: Item,
   surface: Surface,
   day: string,
-  save: (value: Item) => Promise<void>,
+  save: (value: Item, original: Item) => Promise<void>,
   lastDay = day,
 ) {
-  if (item.source !== 'personal') return
+  if (!editable(item)) return
   const vertical = surface === 'timed' || (surface === 'agenda' && !item.allDay)
   card.classList.add('movable', vertical ? 'vertical' : 'horizontal')
   card.title += ' · Drag to move, drag an edge to resize'
@@ -158,7 +158,7 @@ export function enableDrag(
         })
       }
       if (commit && active && candidate && (candidate.start !== item.start || candidate.end !== item.end))
-        void save(candidate)
+        void save(candidate, item)
     }
 
     card.addEventListener(

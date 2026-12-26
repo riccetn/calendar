@@ -66,6 +66,19 @@ test('discard sessions when the account, OAuth client or connection key changes'
   }
 })
 
+test('a browser write grant remains bound to its verified account across reloads', async (t) => {
+  tab(t)
+  const account = { ...connection(), googleWrite: true }
+  const commit = await prepareGoogleSession(account, { ...token, googleWrite: true })
+  commit()
+  assert.deepEqual(await restoreGoogleSession(account), {
+    ...token,
+    googleWrite: true,
+    subject: account.subject,
+  })
+  assert.equal(await restoreGoogleSession({ ...account, googleWrite: false }), undefined)
+})
+
 test('expired or damaged Google sessions are removed on reload', async (t) => {
   const entries = tab(t)
   const account = connection()

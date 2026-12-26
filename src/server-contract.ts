@@ -1,8 +1,6 @@
-export const googleScopes = [
-  'openid',
-  'https://www.googleapis.com/auth/calendar.calendarlist.readonly',
-  'https://www.googleapis.com/auth/calendar.events.readonly',
-]
+const googleIdentity = ['openid', 'https://www.googleapis.com/auth/calendar.calendarlist.readonly']
+export const googleScopes = [...googleIdentity, 'https://www.googleapis.com/auth/calendar.events.readonly']
+export const googleWriteScopes = [...googleIdentity, 'https://www.googleapis.com/auth/calendar.events']
 
 export const validClientId = (id: string) =>
   /^[0-9]+(?:-[a-zA-Z0-9_-]+)?\.apps\.googleusercontent\.com$/.test(id)

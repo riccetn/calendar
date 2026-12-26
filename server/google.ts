@@ -1,4 +1,4 @@
-import { googleScopes } from '../src/server-contract.ts'
+import { googleScopes, googleWriteScopes } from '../src/server-contract.ts'
 
 const encoder = new TextEncoder()
 
@@ -80,11 +80,12 @@ export async function googleToken(
   if (!response.ok)
     return new Response(null, { status: result.error === 'invalid_grant' ? 401 : 502, headers })
   const granted = new Set(result.scope?.split(' '))
+  const googleWrite = googleWriteScopes.every((s) => granted.has(s))
   if (
     !result.access_token ||
     !result.expires_in ||
     result.expires_in <= 30 ||
-    !googleScopes.every((s) => granted.has(s))
+    (!googleWrite && !googleScopes.every((s) => granted.has(s)))
   )
     return new Response(null, { status: 403, headers })
   const ticket = result.refresh_token
@@ -93,7 +94,13 @@ export async function googleToken(
       ? undefined
       : value
   return Response.json(
-    { access: result.access_token, expiresIn: result.expires_in, ticket, until: ticket ? until : undefined },
+    {
+      access: result.access_token,
+      expiresIn: result.expires_in,
+      ...(googleWrite && { googleWrite }),
+      ticket,
+      until: ticket ? until : undefined,
+    },
     { headers },
   )
 }

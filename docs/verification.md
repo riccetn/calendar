@@ -26,7 +26,13 @@ Use a fixed clock for date tests. Run pure mapping and overlap tests in TypeScri
 | Refresh the focused row, remove it, then switch views repeatedly | Focus follows the row or returns to its date heading. Each click opens one dialog. |
 | Finish a slow Week query after switching to Month during a refresh | Month remains visible. Any open draft keeps its values. |
 | Run without native Temporal | The UI labels UTC, keeps date-only spans intact and prevents ambiguous named-zone edits. |
-| Create, edit, reload offline, then delete a Personal event | Each committed change survives reload. No provider request contains event data. |
+| With Personal sync off, create, edit, reload offline, then delete a Personal event | Each committed change survives reload. No provider request contains event data. |
+| Confirm a Google destination, edit offline, reconnect and sync twice | Existing and new Personal events upload once. Edits and deletions affect only linked copies. The app displays each event once. |
+| Create, move and delete Google events on the linked calendar, including outside the display range | Changes reach Personal on refresh. Hiding Google leaves the Personal records visible. Repeated sync and reload produce no duplicates. |
+| Edit the same field on both sides while offline, then reconnect | Review conflicts shows both versions. The chosen version reaches both calendars. A newer edit requires another review. |
+| Expire the Google sync token or fail the final page | Expiry triggers a complete read. A failed page preserves local records and the last committed token. |
+| Change and skip individual repeating Personal events | Google shows the same dates and changes, including moved exceptions outside the display window. |
+| Edit a writable Google event after changing its version remotely | Google rejects the stale write, the draft stays open and the user can refresh. |
 | Open the same draft in two tabs and save both | The second editor sees a revision conflict and retains its draft. |
 | Save June 13–14 all day and switch between Tokyo and Los Angeles | Both dates remain occupied. June 15 stays clear. |
 | Create a meeting from 23:00 to midnight, then extend it to 01:00 | The next day gains the event only after the extension. |
@@ -39,8 +45,8 @@ Use a fixed clock for date tests. Run pure mapping and overlap tests in TypeScri
 | Reload the same tab after Google sync, then use Sync now and reload again | Both reloads restore valid access without a popup or calendar picker. Expiry stays unchanged. |
 | Reject the restored Google token with HTTP 401, then reload | Reconnect Google is available, cached events remain visible and the tab has discarded the rejected token. |
 | Simulate 401, 403, 429 and offline recovery | Follow the [recovery table](sync.md). Never open a popup without a user action or retry during a cooldown. |
-| Attempt to drag, delete, edit or RSVP to an import using mouse and keyboard | No command is offered. A forged local update targeting only a remote ID fails. |
-| Inspect outbound calendar API traffic, including pagination | Only GET reaches the documented calendar collections, apart from browser-managed CORS preflights. Reject unexpected hosts, redirects and credential-bearing URLs. Authentication traffic is checked separately. |
+| Attempt to drag, delete, edit or RSVP to a locked import using mouse and keyboard | No command is offered. A forged local update targeting only a remote ID fails. |
+| Inspect outbound calendar API traffic, including pagination | Only GET reaches read-only collections. Google writes require explicit consent and a writable selected calendar. Reject unexpected hosts, redirects and credential-bearing URLs. Authentication traffic is checked separately. |
 | Export, clear site data and restore Personal | Restore preserves all local spans, notes and locations. Export contains no accounts, imports or tokens. |
 | Upgrade with an old tab open, then force migration failure | The old tab closes its connection or the upgrade reports blocking. Aborting preserves the previous schema and data. |
 
@@ -51,7 +57,7 @@ Run this once for Google, once for Outlook.com and once for a Microsoft 365 work
 1. In the provider UI, create a weekly meeting with one moved occurrence, one canceled occurrence and a separate all-day trip across a clock change. Include a second calendar that will stay unselected.
 2. Connect in the app. Check the consent prompt and granted calendar permissions against the [request contract](sync.md). Decline once to check that Personal remains usable. Approve on retry and select just the test calendar.
 3. Compare each occurrence and trip date with the provider. Repeat in a distant display zone. Check both edges of the coverage window. Confirm no event request targets the unselected calendar.
-4. Change an event and remove another in the provider. Refresh in the app. Confirm that both changes appear. Add a local event and verify the provider remains unchanged.
+4. Change an event and remove another in the provider. Refresh in the app. Confirm that both changes appear. With Personal sync disabled, add a local event and verify the provider remains unchanged. For Google, reconnect with editing enabled and verify direct edits. Enable Personal sync on the test calendar and check creation, edits and deletion in both directions.
 5. Expire the session, reconnect, then disconnect offline. Reload and verify the cached account is gone. Check IndexedDB, session storage, local storage, Cache Storage and logs for residual event payloads or credentials.
 
 ## Usability and performance

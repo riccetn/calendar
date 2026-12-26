@@ -75,7 +75,7 @@ Set `tabindex="-1"` on the date heading so focus has a destination when a row di
 ## Event handling and data updates
 
 1. **Mount once.** Attach a delegated click listener to the view container with `addEventListener`. Use `closest("button[data-key]")` and check containment. Look up the key in the current entry map. Ignore a missing entry. Native buttons also send clicks on keyboard activation.
-2. **Choose actions from the record.** Branch on the stored entry's source. Imported details contain no mutation controls. A data attribute identifies a row and grants no permissions.
+2. **Choose actions from the record.** Check the stored entry's source, event restrictions and authorized calendar access. Read-only details contain no mutation controls. A data attribute identifies a row and grants no permissions.
 3. **Navigate safely.** Increment a request counter for each range read. Capture it before awaiting IndexedDB and discard the response if a newer request has started. Update the entry map and visible DOM together. A delayed week read must never overwrite a newly selected month.
 4. **Refresh narrowly.** After a commit, query the affected dates and render just those visible regions. A sync status update must leave the editor, keyboard focus and scroll position alone. Use `textContent` for provider strings and keep markup in static HTML or trusted templates.
 5. **Leave a view.** Abort view-specific listeners using an `AbortController` signal, cancel marker timers and invalidate pending reads. Keep account refresh jobs independent of the displayed view.

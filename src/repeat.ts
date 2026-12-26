@@ -17,7 +17,7 @@ export function repeatOptions(start: string): Partial<Record<Pattern, string>> {
   }
 }
 
-function matches(start: string, day: string, rule: Repeat) {
+export function matches(start: string, day: string, rule: Repeat) {
   if (day < start || (rule.until && day > rule.until)) return false
   switch (rule.pattern) {
     case 'daily':
@@ -35,7 +35,7 @@ function matches(start: string, day: string, rule: Repeat) {
   }
 }
 
-function occurrence(series: PersonalEvent, day: string): PersonalEvent {
+export function occurrence(series: PersonalEvent, day: string): PersonalEvent {
   return {
     ...series,
     repeat: undefined,
